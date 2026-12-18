@@ -1,0 +1,47 @@
+name: Tapich
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++17 tests/keys.cpp -o /tmp/keys && /tmp/keys
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Compile XIAO ESP32-C6
+        run: |
+          index=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls "$index"
+          arduino-cli core install esp32:esp32@3.3.7 --additional-urls "$index"
+          arduino-cli lib install NimBLE-Arduino@2.3.7
+          arduino-cli compile -b esp32:esp32:XIAO_ESP32C6 --output-dir out firmware/Tapich
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tapich-C6
+          path: out/*.bin
+  models:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r cad/requirements.txt && python cad/tapich.py && python tests/exports.py
+  site:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix viewer && sh viewer/build.sh
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .build/site
+      - uses: actions/deploy-pages@v4
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'

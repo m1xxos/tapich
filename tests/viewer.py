@@ -1,0 +1,44 @@
+"""Run after sh viewer/build.sh with Chrome installed."""
+from pathlib import Path
+import threading, functools, http.server
+from playwright.sync_api import sync_playwright
+from PIL import Image,ImageChops
+
+root=Path(__file__).resolve().parents[1]
+handler=functools.partial(http.server.SimpleHTTPRequestHandler,directory=root/'.build/site')
+httpd=http.server.ThreadingHTTPServer(('127.0.0.1',0),handler)
+threading.Thread(target=httpd.serve_forever,daemon=True).start()
+url=f'http://127.0.0.1:{httpd.server_port}/'
+with sync_playwright() as pw:
+    chrome=pw.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
+    page=chrome.new_page(viewport={'width':1300,'height':840})
+    errors=[]
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    def load(suffix):
+        page.goto(url+suffix)
+        page.wait_for_selector('#status',state='hidden',timeout=15000)
+        print(page.locator('#size').text_content())
+    def snap(file):
+        page.wait_for_timeout(250)
+        page.screenshot(path=file)
+        im=Image.open(file)
+        im.thumbnail((520,410))
+        im.save(root/'.build'/file.name)
+    load('')
+    snap(root/'.build/desktop.png')
+    page.set_viewport_size({'width':390,'height':844})
+    snap(root/'.build/mobile.png')
+    page.set_viewport_size({'width':1440,'height':1024})
+    load('?render')
+    for i,name in enumerate(['tapich','inside','exploded']):
+        page.locator('.modes button').nth(i).evaluate('b=>b.click()')
+        snap(root/'docs'/f'{name}.png')
+    page.locator('.modes button').first.evaluate('b=>b.click()')
+    for i in range(1,5):
+        page.locator('.paints button').nth(i).evaluate('b=>b.click()')
+        assert page.locator('.paints button[aria-pressed=true]').count()==1
+    snap(root/'.build/dark.png')
+    assert ImageChops.difference(Image.open(root/'.build/dark.png'), Image.open(root/'.build/tapich.png')).getbbox()
+    assert not errors,errors
+    chrome.close()
+httpd.shutdown()

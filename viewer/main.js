@@ -1,0 +1,108 @@
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = s=>document.querySelector(s);
+const renderMode = location.search.includes('render');
+if(renderMode) document.body.classList.add('render');
+const canvas=$('canvas'), renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:renderMode});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene(), camera=new T.OrthographicCamera(-1,1,1,-1,.1,1200);
+const controls=new OrbitControls(camera,canvas);
+controls.enablePan=false;
+controls.minZoom=.42;
+controls.maxZoom=4;
+controls.maxPolarAngle=Math.PI;
+const pmrem=new T.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+scene.environmentIntensity=.68;
+const sun=new T.DirectionalLight(0xfff7f0,2.1);
+sun.position.set(-65,125,-56);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-120,right:120,top:120,bottom:-120,near:1,far:340});
+sun.shadow.normalBias=.07;
+sun.shadow.radius=4;
+scene.add(sun);
+const floor=new T.Mesh(new T.PlaneGeometry(700,700),new T.ShadowMaterial({opacity:.14}));
+floor.rotation.x=-Math.PI/2;
+floor.position.y=-.15;
+floor.receiveShadow=true;
+scene.add(floor);
+let mode=0,model,parts=[],paint=0;
+const colors=[
+ ['Мандарин',0xe85918,0xff963a],['Молоко',0xe4ded3,0xfffaf2],
+ ['Мята',0x60b5ac,0x9be2bc],['Лаванда',0x9489d5,0xcac0f6],['Графит',0x27282b,0x46474c]
+];
+function draw(){
+ floor.visible=camera.position.y>5;
+ renderer.render(scene,camera);
+}
+function color(i){
+ paint=i;
+ [...$('.paints').children].forEach((el,j)=>el.setAttribute('aria-pressed',j===i));
+ for(const m of parts){
+  if(/^(Key|Plate|Shell)/.test(m.name)) m.material.color.setHex(colors[i][m.name.startsWith('Key')?2:1]);
+ }
+ draw();
+}
+colors.forEach(([label,base],i)=>{
+ const btn=document.createElement('button');
+ btn.title=label;btn.setAttribute('aria-label',label);
+ btn.style.background='#'+base.toString(16).padStart(6,'0');
+ btn.onclick=()=>color(i);
+ $('.paints').append(btn);
+});
+function frame(){
+ const w=canvas.parentElement.clientWidth,h=canvas.parentElement.clientHeight;
+ const mobile=w<=760, ratio=w/h;
+ const height=mode===2?Math.max(mobile?224:174,96/ratio):Math.max(mobile?115:94,(mobile?79:114)/ratio);
+ const shift=mobile||renderMode?0:height*ratio*.06;
+ Object.assign(camera,{left:-height*ratio/2-shift,right:height*ratio/2-shift,top:height*.5,bottom:-height*.5});
+ camera.updateProjectionMatrix();
+ renderer.setSize(w,h);
+ draw();
+}
+function reset(){
+ controls.target.set(0,mode===2?52:mode===1?10:17,0);
+ camera.position.set(-95,mode===1?240:154,196).add(controls.target);
+ camera.zoom=1;
+ controls.update();frame();
+}
+function setMode(i){
+ mode=i;
+ [...$('.modes').children].forEach((el,j)=>el.setAttribute('aria-pressed',i===j));
+ for(const m of parts){
+  const upper=/^(Plate|Key|MX|Stem)/.test(m.name);
+  m.visible=i!==1||!upper;
+  const delta=m.name.startsWith('Key')?74:/^(MX|Stem)/.test(m.name)?59:m.name==='Plate'?36:m.name==='Shell'?0:20;
+  m.position.y=m.userData.rest+(i===2?delta/1000:0);
+ }
+ reset();
+}
+[...$('.modes').children].forEach((b,i)=>b.onclick=()=>setMode(i));
+controls.addEventListener('change',draw);
+canvas.ondblclick=reset;
+window.onresize=frame;
+reset();
+new GLTFLoader().load('tapich.glb',gltf=>{
+ model=gltf.scene;
+ model.scale.setScalar(1000);
+ model.traverse(m=>{
+  if(!m.isMesh)return;
+  m.material=m.material.clone();
+  m.material.roughness=.54;
+  m.material.metalness=/^(RF|USB|LiPo)/.test(m.name)?.55:0;
+  m.castShadow=m.receiveShadow=true;
+  m.userData.rest=m.position.y;
+  parts.push(m);
+ });
+ scene.add(model);
+ const s=new T.Box3().setFromObject(model).getSize(new T.Vector3());
+ $('#size').textContent=[s.x,s.z,s.y].map(n=>Number(n.toFixed(1))).join(' × ')+' мм';
+ $('#status').hidden=true;
+ color(paint);setMode(mode);
+},undefined,()=>$('#status').textContent='Ошибка загрузки tapich.glb');

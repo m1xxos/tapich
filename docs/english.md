@@ -1,0 +1,21 @@
+# Tapich · Build guide
+
+[3D viewer](https://m1xxos.github.io/tapich/) · [Downloads](https://github.com/m1xxos/tapich/releases/latest) · [Wiring](../hardware/wiring.md)
+
+Tapich is a two-button BLE keyboard for page turning in CrossPoint on the Xteink X4 Pro. This prototype uses original printable parts inspired by the Hanlinyue Free2. Physical tolerances, paired operation on the reader and battery life still need bench testing.
+
+![Assembly](exploded.png)
+
+## Parts and assembly
+
+1. Use a bare XIAO ESP32-C6, two full-height plate-mount MX switches, insulated 28–30 AWG wire, a miniature SS12D00G3 slide switch, insulating tape and thin mounting tape. See the [parts table](../README.md) for links.
+2. Print the fit gauge first. Starting at the notched end, the three sockets are 1.20, 1.30 and 1.40 mm. Adjust the key gap in the CAD generator as needed. Print one shell, one plate and two caps from the [3MF](../models/3mf/tapich.3mf). Start with 0.16 mm layers, three walls and local supports where needed.
+3. Install Arduino ESP32 3.3.7 and NimBLE-Arduino 2.3.7. Follow the [build commands](../README.md#прошивка) with PORT set to the board serial device. Back up existing flash before writing. A merged release image is written at 0x0 and can overwrite all existing settings.
+4. Disconnect power, mount switches with contacts facing away from the slider and wire D0 to the USB end button, D1 to the loop end button. Both return to GND. Check over USB first.
+5. Use a protected 3.7 V 1S LiPo rated for 4.2 V charging, maximum envelope 27 × 20.5 × 6.2 mm. Check that the pack accepts the onboard charger current including tolerance (120 mA nominal on v1.0). Prefer at least 250 mA allowed charge current. Check polarity with a meter. Connect BAT+ via the switch and BAT− directly. Leave the switch on to charge. Never compress the cell or expose it to leads. Insulate solder joints and attach parts and the removable lid using thin tape. Monitor the first charge.
+
+## Pairing
+
+Open Settings → Connectivity → Bluetooth Page Turner and scan for **Tapich**. With USB at the top, press the top key for previous (Up), bottom for next (Down). Learn those actions in CrossPoint if needed. Hold both for five seconds and release to clear bonds. Remove the old reader pairing before scanning again. The LED pulses while waiting and flashes on transmission. After 15 idle minutes either button wakes the remote. Retest both directions after reconnecting.
+
+The [CAD generator](../cad/tapich.py) checks solid validity, component intersections and key travel. Electronics are simplified envelopes. Code is MIT licensed, hardware is CERN-OHL-P-2.0.

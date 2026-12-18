@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tapich — Bluetooth page turner</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#242422;background:#f5f4f0;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+main{position:relative;height:100dvh;min-height:570px;overflow:hidden;background:radial-gradient(ellipse at 60% 45%,#fff,#ebeae6)}
+canvas{position:absolute;inset:0;cursor:grab;outline:none}
+canvas:active{cursor:grabbing}
+header,footer,.modes,.paints,.desc,.hint{position:absolute;display:flex;align-items:center}
+header,footer{left:4%;right:4%;justify-content:space-between}
+header{top:26px} footer{bottom:24px;color:#686965;font-size:13px}
+a{color:inherit;text-decoration:none}
+header a{padding:10px 15px;border:1px solid #0002;border-radius:30px}
+header b{font-size:25px;letter-spacing:-1.3px;display:flex;align-items:center;gap:10px}
+svg{width:32px;height:32px}
+.desc{top:18%;left:5%;display:block;pointer-events:none}
+h1{font-size:clamp(44px,6.8vw,108px);letter-spacing:-.08em;margin:4px 0 12px;line-height:.98}
+small{font:12px monospace;letter-spacing:1px;color:#686965}
+p{margin:0;line-height:1.55;color:#666661}
+.modes,.paints{padding:5px;gap:3px;background:#ffffffdf;box-shadow:0 6px 26px #4739290d;border-radius:40px}
+.modes{bottom:12%;left:50%;transform:translateX(-50%);white-space:nowrap}
+button{color:inherit;font:inherit;cursor:pointer;border:none;background:transparent;border-radius:30px;padding:12px 19px}
+button[aria-pressed=true]{color:white;background:#292927}
+button:hover{box-shadow:inset 0 0 0 1px #0003}
+.paints{right:4%;top:50%;transform:translateY(-50%);flex-direction:column;gap:12px;padding:12px}
+.paints button{width:32px;height:32px;box-shadow:inset 0 0 0 1px #0001}
+.paints button[aria-pressed=true]{outline:1.6px solid #333;outline-offset:3px}
+.hint{bottom:6%;left:50%;transform:translateX(-50%);font-size:12px;color:#73736e;white-space:nowrap}
+#status{position:absolute;top:50%;width:100%;text-align:center;pointer-events:none}
+@media(max-width:760px){
+header{top:14px}header b{font-size:22px}
+.desc{top:12%}h1{font-size:46px}.desc p{font-size:13px}
+.paints{top:auto;bottom:20%;right:50%;transform:translateX(50%);flex-direction:row}
+.paints button{width:24px;height:24px}
+.modes{bottom:10%}button{padding:10px 12px;font-size:13px}
+.hint{display:none}footer{font-size:11px;bottom:13px}
+}
+body.render main>:not(canvas){display:none}
+</style>
+<main>
+<canvas aria-label="Трёхмерная модель пульта"></canvas>
+<header><b><svg viewBox="0 0 32 32" fill="#ff6827"><rect x="2" y="6" width="13" height="20" rx="6"/><rect x="17" y="6" width="13" height="20" rx="6"/></svg>Tapich</b>
+<a href="https://github.com/m1xxos/tapich">GitHub ↗</a></header>
+<section class="desc"><small>01 / ESP32-C6</small><h1>Tapich</h1><p>Пульт для чтения<br>Xteink X4 Pro · CrossPoint</p></section>
+<div class="paints" aria-label="Цвет"></div>
+<nav class="modes"><button aria-pressed="true">В сборе</button><button>Без крышки</button><button>По деталям</button></nav>
+<div class="hint">Вращайте мышью · Колесо для масштаба · Двойной клик для сброса</div>
+<footer><span id="size"></span><a href="https://github.com/m1xxos/tapich/releases/latest">Скачать файлы ↓</a></footer>
+<div id="status">Загружаю модель…</div>
+</main>
+<script type="module" src="bundle.js"></script>
+</html>
