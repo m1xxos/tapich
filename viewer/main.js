@@ -34,6 +34,7 @@ floor.receiveShadow=true;
 scene.add(floor);
 let mode=0,model,parts=[],paint=0;
 const colors=[
+ ['Листва',0x327454,0x93d355],
  ['Мандарин',0xe85918,0xff963a],['Молоко',0xe4ded3,0xfffaf2],
  ['Мята',0x60b5ac,0x9be2bc],['Лаванда',0x9489d5,0xcac0f6],['Графит',0x27282b,0x46474c]
 ];
@@ -68,7 +69,7 @@ function frame(){
 }
 function reset(){
  controls.target.set(0,mode===2?52:mode===1?10:17,0);
- camera.position.set(-95,mode===1?240:154,196).add(controls.target);
+ camera.position.set(-69,mode===2?154:275,196).add(controls.target);
  camera.zoom=1;
  controls.update();frame();
 }
@@ -76,9 +77,9 @@ function setMode(i){
  mode=i;
  [...$('.modes').children].forEach((el,j)=>el.setAttribute('aria-pressed',i===j));
  for(const m of parts){
-  const upper=/^(Plate|Key|MX|Stem)/.test(m.name);
+  const upper=m.name.includes('Key')||/^(Plate|MX|Stem)/.test(m.name);
   m.visible=i!==1||!upper;
-  const delta=m.name.startsWith('Key')?74:/^(MX|Stem)/.test(m.name)?59:m.name==='Plate'?36:m.name==='Shell'?0:20;
+  const delta=m.name.includes('Key')?74:/^(MX|Stem)/.test(m.name)?59:m.name==='Plate'?36:m.name==='Shell'?0:20;
   m.position.y=m.userData.rest+(i===2?delta/1000:0);
  }
  reset();

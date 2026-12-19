@@ -34,7 +34,7 @@ with sync_playwright() as pw:
         page.locator('.modes button').nth(i).evaluate('b=>b.click()')
         snap(root/'docs'/f'{name}.png')
     page.locator('.modes button').first.evaluate('b=>b.click()')
-    for i in range(1,5):
+    for i in range(1,6):
         page.locator('.paints button').nth(i).evaluate('b=>b.click()')
         assert page.locator('.paints button[aria-pressed=true]').count()==1
     snap(root/'.build/dark.png')
