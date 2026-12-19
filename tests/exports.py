@@ -13,6 +13,8 @@ assert {'Key0','Key1','Shell','Plate','LiPo','XIAO'} <= set(model.geometry)
 print('Assembly (mm)',model.extents*1000)
 assert abs(tm.load_mesh('models/stl/base.stl').extents[0]-57)<.01
 key=tm.load_mesh('models/stl/key.stl')
-assert abs(key.extents[2]-9.4)<.01
+assert abs(key.extents[1]-19.5)<.01
+assert 13 < key.extents[2] < 14
 for side in (-1,1):
-    assert any(y < -11 and x*side > 4 and z < .01 for x,y,z in key.vertices)
+    assert any(y > 4 and x*side > 4 and z > 13 for x,y,z in key.vertices)
+assert all(y > 4 and abs(x)>2 for x,y,z in key.vertices if z > 9.41)

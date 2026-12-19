@@ -42,12 +42,13 @@ def socket(gap):
 def key(gap=1.30):
     outer=box(0,0,-1.4,18.3,19.5,9.4,4.25).edges('>Z').fillet(2.4).edges('<Z').fillet(.55)
     cavity=box(0,0,-4,16.4,17.4,10.4,3.5).edges('>Z').fillet(1.65)
-    # Both ears share the flat print surface. Keep the centre clear for the thumb.
+    # Taper upwards in Z, leaving the central thumb pad flat.
     for sign in (-1,1):
-        ear=(cq.Workplane('XY').polyline([(sign*1.1,6.6),(sign*6.8,13.8),(sign*8.15,6.6)])
-             .close().extrude(4).edges('|Z').fillet(1.25)
-             .edges('>Z').fillet(.55).edges('<Z').fillet(1.0))
-        outer=outer.union(ear.translate((0,0,4)))
+        ear=(cq.Workplane('XZ')
+             .polyline([(sign*1.35,7.1),(sign*6.95,12.95),(sign*7.75,7.1)])
+             .close().extrude(3.2).edges('|Y').fillet(.82)
+             .edges('not |Y').fillet(.55))
+        outer=outer.union(ear.translate((0,7.35,0)))
     return outer.cut(cavity).union(socket(gap))
 cap=key()
 coupon=box(0,0,5,27,8,1.6,1)
@@ -78,7 +79,7 @@ add('Tape',box(2.4,0,2.1,.9,19.7,6.5,.4),'#f8bc38')
 add('XIAO',box(16,0,3.4,21,17.8,1.2,.7),'#164644')
 add('RF',box(13,0,4.6,11.4,12,1.8,.7),'#b2babb')
 add('USB',box(24.4,0,4.6,7.6,9,3.25).edges('|X').fillet(1.35).cut(box(26,0,4.94,7,8.35,2.55).edges('|X').fillet(1.1)),'#d7dcdf')
-add('Slider',box(0,-11.1,10.5,8.6,3.4,4.2,.25).union(box(1,-14.2,11.6,1.8,3,2,.25)),'#373944')
+add('Slider',box(0,-11.05,10.5,8.6,3.6,4.2,.25).union(box(1,-14.2,11.6,1.8,3,2,.25)),'#373944')
 for side,x in enumerate((-10,10)):
     tag=str(side)
     mx=box(x,0,14.5,13.8,13.8,5,.7).union(box(x,0,19.5,15.6,15.6,1.3,.8))
@@ -98,7 +99,7 @@ for i in ('0','1'):
     assert down.intersect(lid).val().Volume()<1e-5
     assert down.intersect(solids['MX'+i]).val().Volume()<1e-5
 for name,part,x,y in [('base',base,0,0),('plate',lid,0,34),('key',cap,-12,62),('key2',cap,12,62),('fit',coupon,0,80)]:
-    if name!='base': part=part.rotate((0,0,0),(1,0,0),180)
+    if name in ('plate','fit'): part=part.rotate((0,0,0),(1,0,0),180)
     m=mesh(part)
     m.apply_translation([0,0,-m.bounds[0,2]])
     if name!='key2':

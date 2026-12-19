@@ -69,7 +69,7 @@ function frame(){
 }
 function reset(){
  controls.target.set(0,mode===2?52:mode===1?10:17,0);
- camera.position.set(-69,mode===2?154:275,196).add(controls.target);
+ camera.position.set(-69,mode===2?154:mode===1?275:149,196).add(controls.target);
  camera.zoom=1;
  controls.update();frame();
 }
