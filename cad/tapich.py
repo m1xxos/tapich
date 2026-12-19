@@ -40,25 +40,15 @@ def socket(gap):
     return stem
 
 def key(gap=1.30):
-    outer=box(0,0,-1.4,18.3,19.5,9.4,4.25).edges('>Z').fillet(4.1).edges('<Z').fillet(.55)
-    cavity=box(0,0,-4,16.4,17.4,10.4,3.5).edges('>Z').fillet(3.2)
-    face=outer.cut(cavity).union(socket(gap))
+    outer=box(0,0,-1.4,18.3,19.5,9.4,4.25).edges('>Z').fillet(2.4).edges('<Z').fillet(.55)
+    cavity=box(0,0,-4,16.4,17.4,10.4,3.5).edges('>Z').fillet(1.65)
+    # Both ears share the flat print surface. Keep the centre clear for the thumb.
     for sign in (-1,1):
-        x=sign*4.85
-        brow=post(x,5.2,6.6,6.65,4.15).edges('>Z').fillet(2.45)
-        eye=post(x,4.75,9.2,4.75,1.95).edges('>Z').fillet(.75)
-        pupil=post(x,4.45,10.65,2.85,.85).edges('>Z').fillet(.3)
-        face=face.union(brow).union(eye).union(pupil)
-        face=face.cut(post(x-.4,4.85,11.22,.82,.6))
-        face=face.cut(post(sign*1.35,.2,7.45,.95,1))
-        cheek=cq.Workplane('XY').ellipse(1.25,.78).extrude(.9).translate((sign*5.45,-1.15,7.55))
-        face=face.cut(cheek)
-    smile=(cq.Workplane('XY').moveTo(-4.4,-3.05)
-           .threePointArc((0,-4.8),(4.4,-3.05))
-           .threePointArc((4.43,-2.43),(3.8,-2.4))
-           .threePointArc((0,-3.9),(-3.8,-2.4))
-           .threePointArc((-4.43,-2.43),(-4.4,-3.05)).close().extrude(1))
-    return face.cut(smile.translate((0,0,7.45)))
+        ear=(cq.Workplane('XY').polyline([(sign*1.1,6.6),(sign*6.8,13.8),(sign*8.15,6.6)])
+             .close().extrude(4).edges('|Z').fillet(1.25)
+             .edges('>Z').fillet(.55).edges('<Z').fillet(1.0))
+        outer=outer.union(ear.translate((0,0,4)))
+    return outer.cut(cavity).union(socket(gap))
 cap=key()
 coupon=box(0,0,5,27,8,1.6,1)
 for x,g in zip((-9,0,9),(1.2,1.3,1.4)):
@@ -77,24 +67,6 @@ def mesh(part):
 def add(name,part,color):
     assert part.val().isValid(),name
     m=mesh(part)
-    # Split the paint regions for the viewer only. All printed relief is integral.
-    if name.startswith('Key'):
-        x,y,z=m.triangles_center.T
-        x=x-(-10 if name=='Key0' else 10)
-        z=z-26.8
-        ex=np.abs(x)-4.85
-        white=((ex**2+(y-4.75)**2<2.376**2)&(z>9.23))
-        black=((ex**2+(y-4.45)**2<1.426**2)&(z>11.14))
-        glint=((np.abs(x+.4)-4.85)**2+(y-4.85)**2<.411**2)&(z>11.2)
-        dark=(black & ~glint) | np.isclose(z,7.45)
-        blush=np.isclose(z,7.55)
-        white=white & ~dark
-        for label,mask,hexcolor in [('Ink',dark,'#17241e'),('Ivory',white,'#fffae8'),('Blush',blush,'#f77c69')]:
-            patch=m.submesh([mask],append=True,repair=False)
-            patch.visual=tm.visual.TextureVisuals(material=tm.visual.material.PBRMaterial(baseColorFactor=tm.visual.color.hex_to_rgba(hexcolor)))
-            scene.add_geometry(patch,node_name=label+name,geom_name=label+name)
-        m.update_faces(~(white|dark|blush))
-        m.remove_unreferenced_vertices()
     m.visual=tm.visual.TextureVisuals(material=tm.visual.material.PBRMaterial(baseColorFactor=tm.visual.color.hex_to_rgba(color)))
     scene.add_geometry(m,node_name=name,geom_name=name)
     assembly.add(part,name=name,color=cq.Color(*[int(color[i:i+2],16)/255 for i in (1,3,5)]))
@@ -126,7 +98,7 @@ for i in ('0','1'):
     assert down.intersect(lid).val().Volume()<1e-5
     assert down.intersect(solids['MX'+i]).val().Volume()<1e-5
 for name,part,x,y in [('base',base,0,0),('plate',lid,0,34),('key',cap,-12,62),('key2',cap,12,62),('fit',coupon,0,80)]:
-    if name in ('plate','fit'): part=part.rotate((0,0,0),(1,0,0),180)
+    if name!='base': part=part.rotate((0,0,0),(1,0,0),180)
     m=mesh(part)
     m.apply_translation([0,0,-m.bounds[0,2]])
     if name!='key2':

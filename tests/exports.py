@@ -12,4 +12,7 @@ model=tm.load_scene('models/glb/tapich.glb')
 assert {'Key0','Key1','Shell','Plate','LiPo','XIAO'} <= set(model.geometry)
 print('Assembly (mm)',model.extents*1000)
 assert abs(tm.load_mesh('models/stl/base.stl').extents[0]-57)<.01
-assert {'InkKey0','InkKey1','IvoryKey0','IvoryKey1'} <= set(model.geometry)
+key=tm.load_mesh('models/stl/key.stl')
+assert abs(key.extents[2]-9.4)<.01
+for side in (-1,1):
+    assert any(y < -11 and x*side > 4 and z < .01 for x,y,z in key.vertices)
