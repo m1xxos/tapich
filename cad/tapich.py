@@ -42,13 +42,22 @@ def socket(gap):
 def key(gap=1.30):
     outer=box(0,0,-1.4,18.3,19.5,9.4,4.25).edges('>Z').fillet(2.4).edges('<Z').fillet(.55)
     cavity=box(0,0,-4,16.4,17.4,10.4,3.5).edges('>Z').fillet(1.65)
-    # Taper upwards in Z, leaving the central thumb pad flat.
+    # Elliptical sections flare into the cap, then lean out to a rounded tip.
+    # Each row gives height, lateral offset and radii in X and Y (mm).
+    sections=[
+        (6.95,4.95,3.26,2.05),
+        (7.87,5.04,3.14,1.98),
+        (8.05,5.13,2.98,1.87),
+        (8.60,5.43,2.52,1.63),
+        (10.4,5.94,1.76,1.40),
+        (11.4,6.32,1.23,1.04),
+        (11.88,6.43,.69,.60),
+        (12.00,6.43,.22,.20),
+    ]
     for sign in (-1,1):
-        ear=(cq.Workplane('XZ')
-             .polyline([(sign*1.35,7.1),(sign*6.95,12.95),(sign*7.75,7.1)])
-             .close().extrude(3.2).edges('|Y').fillet(.82)
-             .edges('not |Y').fillet(.55))
-        outer=outer.union(ear.translate((0,7.35,0)))
+        rings=[cq.Workplane('XY',origin=(sign*x,5.95,z)).ellipse(rx,ry).val()
+               for z,x,rx,ry in sections]
+        outer=outer.union(cq.Solid.makeLoft(rings))
     return outer.cut(cavity).union(socket(gap))
 cap=key()
 coupon=box(0,0,5,27,8,1.6,1)

@@ -16,6 +16,6 @@ Tapich is a two-button BLE keyboard for page turning in CrossPoint on the Xteink
 
 ## Pairing
 
-Open Settings → Connectivity → Bluetooth Page Turner and scan for **Tapich**. With USB at the top, press the top key for previous (Up), bottom for next (Down). Learn those actions in CrossPoint if needed. Hold both for five seconds and release to clear bonds. Remove the old reader pairing before scanning again. The LED pulses while waiting and flashes on transmission. After 15 idle minutes either button wakes the remote. Retest both directions after reconnecting.
+Tapich advertises automatically on startup and wake. Open Settings → Connectivity → Bluetooth Page Turner and scan for **Tapich**. With USB at the top, press the top key for previous (Up), bottom for next (Down). Learn those actions in CrossPoint if needed. To clear all bonds, hold both keys together for five seconds until the LED stays on. Release both to restart and advertise again. Remove the old reader pairing before scanning again. The LED pulses while waiting and flashes on transmission. After 15 idle minutes either button wakes the remote. Retest both directions after reconnecting.
 
 The [CAD generator](../cad/tapich.py) checks solid validity, component intersections and key travel. Electronics are simplified envelopes. Code is MIT licensed, hardware is CERN-OHL-P-2.0.
