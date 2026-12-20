@@ -27,13 +27,21 @@ with sync_playwright() as pw:
     load('')
     snap(root/'.build/desktop.png')
     page.set_viewport_size({'width':390,'height':844})
+    page.get_by_role('button',name='Гладкие').click()
+    page.wait_for_selector('#status',state='hidden')
+    assert 'plain=1' in page.url
     snap(root/'.build/mobile.png')
+    page.get_by_role('button',name='С жабками').click()
+    assert 'plain' not in page.url
     page.set_viewport_size({'width':1440,'height':1024})
     load('?render')
     for i,name in enumerate(['tapich','inside','exploded']):
         page.locator('.modes button').nth(i).evaluate('b=>b.click()')
         snap(root/'docs'/f'{name}.png')
     page.locator('.modes button').first.evaluate('b=>b.click()')
+    load('?render&plain=1')
+    snap(root/'docs/plain.png')
+    assert ImageChops.difference(Image.open(root/'.build/plain.png'),Image.open(root/'.build/tapich.png')).getbbox()
     for i in range(1,6):
         page.locator('.paints button').nth(i).evaluate('b=>b.click()')
         assert page.locator('.paints button[aria-pressed=true]').count()==1

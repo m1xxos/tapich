@@ -73,7 +73,7 @@ function reset(){
  camera.zoom=1;
  controls.update();frame();
 }
-function setMode(i){
+function setMode(i,refit=true){
  mode=i;
  [...$('.modes').children].forEach((el,j)=>el.setAttribute('aria-pressed',i===j));
  for(const m of parts){
@@ -82,21 +82,38 @@ function setMode(i){
   const delta=m.name.includes('Key')?74:/^(MX|Stem)/.test(m.name)?59:m.name==='Plate'?36:m.name==='Shell'?0:20;
   m.position.y=m.userData.rest+(i===2?delta/1000:0);
  }
- reset();
+ if(refit) reset(); else draw();
 }
 [...$('.modes').children].forEach((b,i)=>b.onclick=()=>setMode(i));
 controls.addEventListener('change',draw);
 canvas.ondblclick=reset;
 window.onresize=frame;
 reset();
-new GLTFLoader().load('tapich.glb',gltf=>{
+const variants=new Map();
+let requested=0;
+function selectCaps(plain){
+ const id=++requested;
+ const path=plain?'tapich-plain.glb':'tapich.glb';
+ const url=new URL(location.href);
+ if(plain) url.searchParams.set('plain','1'); else url.searchParams.delete('plain');
+ history.replaceState(null,'',url);
+ [...$('.caps').children].forEach((el,i)=>el.setAttribute('aria-pressed',plain===(i===1)));
+ $('#status').textContent='Загружаю модель…';
+ $('#status').hidden=false;
+ if(!variants.has(path))variants.set(path,new GLTFLoader().loadAsync(path));
+ variants.get(path).then(gltf=>{
+ if(id!==requested)return;
+ if(model)scene.remove(model);
  model=gltf.scene;
+ parts=[];
  model.scale.setScalar(1000);
  model.traverse(m=>{
   if(!m.isMesh)return;
+  parts.push(m);
+  if(m.userData.rest!==undefined)return;
   m.material=m.material.clone();
   // Approximate ambient occlusion on the recessed floors in local CAD units.
-  if(m.name.startsWith('Key')){
+  if(!plain && m.name.startsWith('Key')){
    const pos=m.geometry.attributes.position;
    const shade=new Float32Array(pos.count*3).fill(1);
    m.geometry.computeBoundingBox();
@@ -111,11 +128,16 @@ new GLTFLoader().load('tapich.glb',gltf=>{
   m.material.metalness=/^(RF|USB|LiPo)/.test(m.name)?.55:0;
   m.castShadow=m.receiveShadow=true;
   m.userData.rest=m.position.y;
-  parts.push(m);
  });
  scene.add(model);
  const s=new T.Box3().setFromObject(model).getSize(new T.Vector3());
  $('#size').textContent=[s.x,s.z,s.y].map(n=>Number(n.toFixed(1))).join(' × ')+' мм';
  $('#status').hidden=true;
- color(paint);setMode(mode);
-},undefined,()=>$('#status').textContent='Ошибка загрузки tapich.glb');
+ color(paint);setMode(mode,false);
+ }).catch(()=>{
+  variants.delete(path);
+  if(id===requested)$('#status').textContent='Ошибка загрузки '+path;
+ });
+}
+[...$('.caps').children].forEach((el,i)=>el.onclick=()=>selectCaps(i===1));
+selectCaps(new URLSearchParams(location.search).has('plain'));

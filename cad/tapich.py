@@ -39,9 +39,12 @@ def socket(gap):
         stem=stem.cut(box(0,0,-.2,a,b,4))
     return stem
 
-def key(gap=1.30):
+def key(gap=1.30, *, plain=False):
     outer=box(0,0,-1.4,18.3,19.5,9.4,4.25).edges('>Z').fillet(2.4).edges('<Z').fillet(.55)
     cavity=box(0,0,-4,16.4,17.4,10.4,3.5).edges('>Z').fillet(1.65)
+    face=outer.cut(cavity).union(socket(gap))
+    if plain:
+        return face
     # Four layers of engraving at 0.16 mm, leaving 0.96 mm over the cavity.
     floor=8-.64
     outline=(cq.Workplane('XY').moveTo(-1.35,3.8)
@@ -53,7 +56,7 @@ def key(gap=1.30):
         .threePointArc((-4.25,5.25),(-1.35,3.8)).close().val())
     inner=outline.offset2D(-.85)[0]
     groove=cq.Solid.extrudeLinear(outline,[inner],cq.Vector(0,0,1))
-    face=outer.cut(cavity).union(socket(gap)).cut(groove.translate((0,0,floor)))
+    face=face.cut(groove.translate((0,0,floor)))
     for x in (-3.55,3.55):
         face=face.cut(post(x,2.77,floor,1.85,1))
     smile=(cq.Workplane('XY').moveTo(-3.48,-1.05)
@@ -62,66 +65,72 @@ def key(gap=1.30):
            .threePointArc((0,-1.68),(-2.80,-.43))
            .threePointArc((-3.45,-.4),(-3.48,-1.05)).close().extrude(1))
     return face.cut(smile.translate((0,0,floor)))
-cap=key()
 coupon=box(0,0,5,27,8,1.6,1)
 for x,g in zip((-9,0,9),(1.2,1.3,1.4)):
     coupon=coupon.union(socket(g).intersect(post(0,0,0,6,5.5)).translate((x,0,0)))
 coupon=coupon.cut(post(-12.2,3.8,4,2.1,4))
-assembly=cq.Assembly(name='Tapich')
-scene=tm.Scene()
-printbed=tm.Scene()
-solids={}
 def mesh(part):
     v,f=part.val().tessellate(.025,.12)
     m=tm.Trimesh(np.array([p.toTuple() for p in v]),np.array(f))
     m.update_faces(m.nondegenerate_faces())
     assert m.is_volume, (m.is_watertight,m.volume)
     return m
-def add(name,part,color):
-    assert part.val().isValid(),name
-    m=mesh(part)
-    m.visual=tm.visual.TextureVisuals(material=tm.visual.material.PBRMaterial(baseColorFactor=tm.visual.color.hex_to_rgba(color)))
-    scene.add_geometry(m,node_name=name,geom_name=name)
-    assembly.add(part,name=name,color=cq.Color(*[int(color[i:i+2],16)/255 for i in (1,3,5)]))
-    solids[name]=part
-add('Shell',base,'#f46b23')
-add('Plate',lid,'#ff8538')
-add('LiPo',box(-11.65,0,2.25,*BAT,1.6).edges('not |Z').fillet(.7),'#bdc6ca')
-add('Tape',box(2.4,0,2.1,.9,19.7,6.5,.4),'#f8bc38')
-add('XIAO',box(16,0,3.4,21,17.8,1.2,.7),'#164644')
-add('RF',box(13,0,4.6,11.4,12,1.8,.7),'#b2babb')
-add('USB',box(24.4,0,4.6,7.6,9,3.25).edges('|X').fillet(1.35).cut(box(26,0,4.94,7,8.35,2.55).edges('|X').fillet(1.1)),'#d7dcdf')
-add('Slider',box(0,-11.05,10.5,8.6,3.6,4.2,.25).union(box(1,-14.2,11.6,1.8,3,2,.25)),'#373944')
-for side,x in enumerate((-10,10)):
-    tag=str(side)
-    mx=box(x,0,14.5,13.8,13.8,5,.7).union(box(x,0,19.5,15.6,15.6,1.3,.8))
-    mx=mx.union(box(x,0,20.8,13.4,13.4,4.9,1).edges('>Z').chamfer(.65))
-    mx=mx.union(post(x,0,11,4,3.6))
-    for dx in (-4,4): mx=mx.union(post(x+dx,4,10.8,1,4))
-    mx=mx.cut(post(x,0,22.2,6.4,5))
-    stem=box(x,0,25.1,4,1.14,5.5).union(box(x,0,25.1,1.14,4,5.5))
-    add('Stem'+tag,stem,'#d2653b')
-    add('MX'+tag,mx,'#373741')
-    add('Key'+tag,cap.translate((x,0,26.8)),'#96cf54')
-for i,(a,part) in enumerate(solids.items()):
-    for b in list(solids)[i+1:]:
-        assert part.intersect(solids[b]).val().Volume()<1e-5,(a,b)
-for i in ('0','1'):
-    down=solids['Key'+i].translate((0,0,-4))
-    assert down.intersect(lid).val().Volume()<1e-5
-    assert down.intersect(solids['MX'+i]).val().Volume()<1e-5
-for name,part,x,y in [('base',base,0,0),('plate',lid,0,34),('key',cap,-12,62),('key2',cap,12,62),('fit',coupon,0,80)]:
-    if name in ('plate','fit'): part=part.rotate((0,0,0),(1,0,0),180)
-    m=mesh(part)
-    m.apply_translation([0,0,-m.bounds[0,2]])
-    if name!='key2':
-        m.export(OUT/'stl'/(name+'.stl'))
-        cq.exporters.export(part.translate((0,0,-part.val().BoundingBox().zmin)),str(OUT/'step'/(name+'.step')))
-    m.apply_translation([x,y,0])
-    printbed.add_geometry(m,geom_name=name,node_name=name)
-printbed.export(OUT/'3mf/tapich.3mf')
-assembly.export(str(OUT/'step/tapich.step'))
-scene.apply_transform(tm.transformations.rotation_matrix(-np.pi/2,[1,0,0]))
-scene.apply_scale(.001)
-scene.export(OUT/'glb/tapich.glb')
-print('Overall mm',scene.extents*1000)
+def export_variant(plain):
+    suffix='-plain' if plain else ''
+    cap=key(plain=plain)
+    assembly=cq.Assembly(name='Tapich')
+    scene=tm.Scene()
+    printbed=tm.Scene()
+    solids={}
+    def add(name,part,color):
+        assert part.val().isValid(),name
+        m=mesh(part)
+        m.visual=tm.visual.TextureVisuals(material=tm.visual.material.PBRMaterial(baseColorFactor=tm.visual.color.hex_to_rgba(color)))
+        scene.add_geometry(m,node_name=name,geom_name=name)
+        assembly.add(part,name=name,color=cq.Color(*[int(color[i:i+2],16)/255 for i in (1,3,5)]))
+        solids[name]=part
+    add('Shell',base,'#f46b23')
+    add('Plate',lid,'#ff8538')
+    add('LiPo',box(-11.65,0,2.25,*BAT,1.6).edges('not |Z').fillet(.7),'#bdc6ca')
+    add('Tape',box(2.4,0,2.1,.9,19.7,6.5,.4),'#f8bc38')
+    add('XIAO',box(16,0,3.4,21,17.8,1.2,.7),'#164644')
+    add('RF',box(13,0,4.6,11.4,12,1.8,.7),'#b2babb')
+    add('USB',box(24.4,0,4.6,7.6,9,3.25).edges('|X').fillet(1.35).cut(box(26,0,4.94,7,8.35,2.55).edges('|X').fillet(1.1)),'#d7dcdf')
+    add('Slider',box(0,-11.05,10.5,8.6,3.6,4.2,.25).union(box(1,-14.2,11.6,1.8,3,2,.25)),'#373944')
+    for side,x in enumerate((-10,10)):
+        tag=str(side)
+        mx=box(x,0,14.5,13.8,13.8,5,.7).union(box(x,0,19.5,15.6,15.6,1.3,.8))
+        mx=mx.union(box(x,0,20.8,13.4,13.4,4.9,1).edges('>Z').chamfer(.65))
+        mx=mx.union(post(x,0,11,4,3.6))
+        for dx in (-4,4): mx=mx.union(post(x+dx,4,10.8,1,4))
+        mx=mx.cut(post(x,0,22.2,6.4,5))
+        stem=box(x,0,25.1,4,1.14,5.5).union(box(x,0,25.1,1.14,4,5.5))
+        add('Stem'+tag,stem,'#d2653b')
+        add('MX'+tag,mx,'#373741')
+        add('Key'+tag,cap.translate((x,0,26.8)),'#96cf54')
+    for i,(a,part) in enumerate(solids.items()):
+        for b in list(solids)[i+1:]:
+            assert part.intersect(solids[b]).val().Volume()<1e-5,(a,b)
+    for i in ('0','1'):
+        down=solids['Key'+i].translate((0,0,-4))
+        assert down.intersect(lid).val().Volume()<1e-5
+        assert down.intersect(solids['MX'+i]).val().Volume()<1e-5
+    for name,part,x,y in [('base',base,0,0),('plate',lid,0,34),('key',cap,-12,62),('key2',cap,12,62),('fit',coupon,0,80)]:
+        if name in ('plate','fit') or (plain and name.startswith('key')): part=part.rotate((0,0,0),(1,0,0),180)
+        m=mesh(part)
+        m.apply_translation([0,0,-m.bounds[0,2]])
+        if name=='key' or (not plain and name!='key2'):
+            name+=suffix
+            m.export(OUT/'stl'/(name+'.stl'))
+            cq.exporters.export(part.translate((0,0,-part.val().BoundingBox().zmin)),str(OUT/'step'/(name+'.step')))
+        m.apply_translation([x,y,0])
+        printbed.add_geometry(m,geom_name=name,node_name=name)
+    printbed.export(OUT/f'3mf/tapich{suffix}.3mf')
+    assembly.export(str(OUT/f'step/tapich{suffix}.step'))
+    scene.apply_transform(tm.transformations.rotation_matrix(-np.pi/2,[1,0,0]))
+    scene.apply_scale(.001)
+    scene.export(OUT/f'glb/tapich{suffix}.glb')
+    print('Overall mm',scene.extents*1000)
+
+for plain in (False,True):
+    export_variant(plain)

@@ -6,6 +6,12 @@ Tapich is a two-button BLE keyboard for page turning in CrossPoint on the Xteink
 
 ![Assembly](exploded.png)
 
+## Plain keycaps
+
+[Preview](https://m1xxos.github.io/tapich/?plain=1) · [Plain cap STL](../models/stl/key-plain.stl) · [Complete plain 3MF](../models/3mf/tapich-plain.3mf)
+
+Choose either set. Print two plain caps flat side down with the MX socket facing up. Try printing without supports. The engraved cap instructions below apply only to the frog version.
+
 ## Parts and assembly
 
 1. Use a bare XIAO ESP32-C6, two full-height plate-mount MX switches, insulated 28–30 AWG wire, a miniature SS12D00G3 slide switch, insulating tape and thin mounting tape. See the [parts table](../README.md) for links.
