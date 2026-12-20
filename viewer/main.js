@@ -32,7 +32,8 @@ floor.rotation.x=-Math.PI/2;
 floor.position.y=-1.35;
 floor.receiveShadow=true;
 scene.add(floor);
-let mode=new URLSearchParams(location.search).has("power")?4:0,model,parts=[],paint=0;
+const query=new URLSearchParams(location.search);
+let mode=query.has("open")?5:query.has("power")?4:0,model,parts=[],paint=0;
 const colors=[
  ['Листва',0x327454,0x93d355],
  ['Мандарин',0xe85918,0xff963a],['Молоко',0xe4ded3,0xfffaf2],
@@ -68,8 +69,9 @@ function frame(){
  draw();
 }
 function reset(){
- controls.target.set(0,mode===2?65:mode===1?10:mode===3?22:19,0);
+ controls.target.set(0,mode===2?65:mode===1?10:mode===3?22:mode===5?25:19,0);
  camera.position.set(-69,mode===2?154:mode===1?275:290,196).add(controls.target);
+ if(mode===5) camera.position.set(182,116,-238).add(controls.target);
  if(mode===1) camera.position.set(-54,365,87).add(controls.target);
  if(mode===4) camera.position.set(0,320,5).add(controls.target);
  if(mode===3) camera.position.set(-35,-310,100).add(controls.target);
@@ -80,13 +82,23 @@ function setMode(i,refit=true){
  mode=i;
  const url=new URL(location.href);
  if(i===4) url.searchParams.set('power','1'); else url.searchParams.delete('power');
+ if(i===5) url.searchParams.set('open','1'); else url.searchParams.delete('open');
  history.replaceState(null,'',url);
  [...$('.modes').children].forEach((el,j)=>el.setAttribute('aria-pressed',i===j));
  for(const m of parts){
   const upper=m.name.includes('Key')||/^(Plate|MX|Stem|Keeper)/.test(m.name);
   m.visible=i===4?/^(Shell|Pad|Wire|LiPo|Slider)/.test(m.name):i===3?upper:i!==1||!(upper||m.name==="Deck");
   const delta=m.name.includes('Key')?98:/^(MX|Stem)/.test(m.name)?62:({Plate:80,Keeper:49,Deck:35,Slider:19,Shell:0}[m.name]??19);
-  m.position.y=m.userData.rest+(i===2?delta/1000:0);
+  m.position.copy(m.userData.rest);
+  m.quaternion.copy(m.userData.orientation);
+  if(i===2) m.position.y+=delta/1000;
+  if(i===5 && upper){
+   // CAD hinge line (y=-16, z=13.7) in the glTF frame, in metres.
+   const pivot=new T.Vector3(0,.0137,.016);
+   const tilt=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),24*Math.PI/180);
+   m.position.sub(pivot).applyQuaternion(tilt).add(pivot);
+   m.quaternion.premultiply(tilt);
+  }
  }
  if(refit) reset(); else draw();
 }
@@ -135,7 +147,8 @@ function selectCaps(plain){
   m.material.roughness=.54;
   m.material.metalness=/^(RF|USB|LiPo)/.test(m.name)?.55:0;
   m.castShadow=m.receiveShadow=true;
-  m.userData.rest=m.position.y;
+  m.userData.rest=m.position.clone();
+  m.userData.orientation=m.quaternion.clone();
  });
  scene.add(model);
  const s=new T.Box3().setFromObject(model).getSize(new T.Vector3());

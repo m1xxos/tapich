@@ -7,7 +7,7 @@ for path in Path('models/stl').glob('*.stl'):
     print(path,mesh.extents)
     assert mesh.is_volume and nx.is_connected(nx.Graph(mesh.edges.tolist()))
 bed=tm.load_scene('models/3mf/tapich.3mf')
-assert len(bed.geometry)==7 and all(m.is_volume for m in bed.geometry.values())
+assert len(bed.geometry)==8 and all(m.is_volume for m in bed.geometry.values())
 model=tm.load_scene('models/glb/tapich.glb')
 assert {'Key0','Key1','Shell','Plate','LiPo','XIAO','Keeper','Deck'} <= set(model.geometry)
 print('Assembly (mm)',model.extents*1000)
@@ -24,7 +24,7 @@ for mesh in (key,bed.geometry['key'],bed.geometry['key2']):
 plain=tm.load_mesh('models/stl/key-plain.stl')
 plainbed=tm.load_scene('models/3mf/tapich-plain.3mf')
 plainmodel=tm.load_scene('models/glb/tapich-plain.glb')
-assert len(plainbed.geometry)==7 and all(m.is_volume for m in plainbed.geometry.values())
+assert len(plainbed.geometry)==8 and all(m.is_volume for m in plainbed.geometry.values())
 assert abs(plainmodel.extents-model.extents).max()<1e-6
 assert abs(key.extents-plain.extents).max()<.001
 assert plain.volume>key.volume
@@ -34,8 +34,8 @@ for mesh in (plain,plainbed.geometry['key-plain'],plainbed.geometry['key2']):
 
 sample=tm.load_scene('models/3mf/mx-test.3mf')
 assert set(sample.geometry)=={'mx-seat','mx-clip'}
-upgrade=tm.load_scene('models/3mf/power-upgrade.3mf')
-assert set(upgrade.geometry)=={'base','deck'}
+upgrade=tm.load_scene('models/3mf/lid-upgrade.3mf')
+assert set(upgrade.geometry)=={'base','plate','opener'}
 for name,obj in upgrade.geometry.items():
     assert abs(obj.volume-bed.geometry[name].volume)<.001
 for scene in (model,plainmodel):

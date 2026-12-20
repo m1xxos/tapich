@@ -30,17 +30,27 @@ base=base.cut(box(0,0,1.8,L-3.2,W-3.2,25,R-1.6).edges('<Z').fillet(1))
 base=base.cut(box(28,0,3.0,6,13,6).edges('|X').fillet(1.7))
 base=base.cut(box(0,-15,11.65,6,5,3.2).edges('|Y').fillet(.6))
 lid=box(0,0,PLATE,L,W,3.6,R).edges('>Z').fillet(.8)
-# Four independent spring arms. Push the ramps inward through the service slots.
+# Blind pockets on the slider wall. Rigid legs lean in so that the wall
+# clears the rotating lid. The outer skin stays continuous (0.8 mm).
+for x in (-13.9,13.9):
+    base=base.cut(box(x,-14.1,11.55,5.7,2.2,2.8).edges('|Y').fillet(.38))
+    lid=lid.union(rib_y(x,4.6,[(-10.0,22.7),(-8.34,22.7),(-12.15,13.3),
+                              (-12.15,12.05),(-14.55,12.05),(-14.92,12.45),
+                              (-14.92,13.56),(-13.94,13.56)]))
+# Shallow finger recess and two release windows on the opposite wall.
+base=base.cut(box(0,16.2,20.05,12,2.35,4).edges('|Y').fillet(1.7))
+for x in (-13,13):
+    base=base.cut(box(x,15,11.25,6.8,4,2.85).edges('|Y').fillet(.55))
+    base=base.cut(box(x,16.3,10.8,7.8,1.8,3.8).edges('|Y').fillet(1))
 for side in (-1,1):
-    for x in (-13,13):
-        base=base.cut(box(x,side*15,11.15,6.6,4,2.95,.3).edges('|Y').fillet(.35))
-        arm=[(13.05,22.7),(14.1,22.7),(14.1,13.55),(14.94,13.85),
-             (14.94,12.85),(14.1,11.75),(13.05,11.75)]
-        lid=lid.union(rib_y(x,5.6,[(side*y,z) for y,z in arm]))
     # End locators and depth stops for the electronics deck.
     lid=lid.union(box(side*25.85,0,19.6,1.5,13,3.1,.45))
     for x in (-20,-7,8,18):
-        lid=lid.union(box(x,side*10.48,11.25,2.5,1.8,11.5,.4))
+        if side==1:
+            lid=lid.union(box(x,10.48,11.25,2.5,1.8,11.5,.4))
+        else:
+            lid=lid.union(rib_y(x,2.5,[(-11.38,11.25),(-9.58,11.25),(-9.58,17),
+                                      (-8.38,22.7),(-9.95,22.7),(-11.38,19)]))
         # Leave a continuous lane beside the cell for its insulated lead.
         sx=-14 if side==-1 and x==-7 else x
         base=base.union(box(sx,side*11.72,1.7,3.5,2.2,7.7,.45))
@@ -49,8 +59,10 @@ for side in (-1,1):
     if side==1:
         base=base.union(box(11,9.85,1.7,12,1.4,3.2,.35))
     # Slider side cheeks, end fences and top stop. Terminals exit between fences.
-    lid=lid.union(box(side*5.2,-12.15,11.25,1.3,4.0,11.5,.25))
-    lid=lid.union(box(side*3.93,-10.07,11.25,1.0,1.15,11.5,.2))
+    lid=lid.union(rib_y(side*5.2,1.3,[(-14,11.25),(-10,11.25),(-10,17),
+                                     (-8.38,22.7),(-9.96,22.7),(-14,13.6)]))
+    lid=lid.union(rib_y(side*3.93,1,[(-10.24,11.35),(-9.22,11.35),(-9.22,17),
+                                     (-8.38,22.7),(-9.96,22.7),(-10.24,20.8)]))
 # Recess the solder area and fan out toward the slider edge. The open
 # trough includes 2 mm of PCB travel during USB insertion. Floor >= 1.4.
 base=base.cut(box(11.45,-3.35,.2,10.3,14.4,6,1.2).edges('<Z').fillet(.48))
@@ -58,7 +70,7 @@ base=base.cut(box(7.5,-9.6,1.05,10,2.35,5,.65).edges('<Z').fillet(.35))
 base=base.union(box(20.1,-9.85,1.7,5.5,1.4,3.2,.35))
 # Low divider keeps the two insulated runs apart without crossing the PCB.
 base=base.union(box(11.8,-5.7,.1,1,7.1,1.35,.45))
-lid=lid.union(box(0,-12.45,15.65,9.5,2.55,7.1,.3))
+lid=lid.union(rib_y(0,9.5,[(-13.02,15.65),(-10.3,15.65),(-8.38,22.7),(-9.96,22.7)]))
 # Removable insulating deck. Its feet straddle the module, not the solder joints.
 deck=box(-3.55,0,9.4,45.3,24.6,1.6,2)
 deck=deck.union(box(0,-12.45,9.4,11.8,3.3,1.6,.6))
@@ -134,7 +146,17 @@ def mount(plate,centers):
             comb=comb.cut(post(x+dx,0,15,2.4,4))
     return plate,comb
 
-lid,keeper=mount(lid,(-PITCH/2,PITCH/2))
+rigid,keeper=mount(lid,(-PITCH/2,PITCH/2))
+def catches(press):
+    # Approximate the flexed arm with a displaced tip and a fixed root.
+    result=rigid
+    for x in (-13,13):
+        arm=[(13.05,22.7),(14.08,22.7),(14.08-press,13.58),
+             (14.92-press,13.82),(14.92-press,12.85),
+             (14.08-press,11.75),(13.05-press,11.75)]
+        result=result.union(rib_y(x,5.6,arm))
+    return result
+lid=catches(0)
 sample,clip=mount(box(0,0,PLATE,24,20,3.6,1),(0,))
 # Hollow rounded key crown. Stem cavity starts at Z=0, stop at 3.8.
 def socket(gap):
@@ -179,6 +201,12 @@ def mesh(part):
     m.update_faces(m.nondegenerate_faces())
     assert m.is_volume, (m.is_watertight,m.volume)
     return m
+# Separate printed release key. Its shoulders stop against the long wall.
+# Print on the flat back with the two push pads pointing up.
+opener=box(0,0,0,37,8,3.8,2.4).edges('<Z').fillet(.55)
+for x in (-13,13):
+    opener=opener.union(box(x,0,3.6,4.7,1.85,2.14,.55).edges('>Z').fillet(.18))
+
 def export_variant(plain):
     suffix='-plain' if plain else ''
     cap=key(plain=plain)
@@ -237,11 +265,18 @@ def export_variant(plain):
         printbed.add_geometry(m,geom_name=name,node_name=name)
     if not plain:
         upgrade=tm.Scene()
-        for name,y in [('base',0),('deck',-38)]:
+        for name,y in [('base',0),('plate',0)]:
             obj=printbed.geometry[name].copy()
             obj.apply_translation([0,y,0])
             upgrade.add_geometry(obj,geom_name=name,node_name=name)
-        upgrade.export(OUT/'3mf/power-upgrade.3mf')
+        keytool=mesh(opener)
+        keytool.export(OUT/'stl/opener.stl')
+        keytool.apply_translation([0,63,0])
+        upgrade.add_geometry(keytool,geom_name='opener',node_name='opener')
+        upgrade.export(OUT/'3mf/lid-upgrade.3mf')
+    tool=mesh(opener)
+    tool.apply_translation([0,154,0])
+    printbed.add_geometry(tool,geom_name='opener',node_name='opener')
     printbed.export(OUT/f'3mf/tapich{suffix}.3mf')
     assembly.export(str(OUT/f'step/tapich{suffix}.step'))
     scene.apply_transform(tm.transformations.rotation_matrix(-np.pi/2,[1,0,0]))
@@ -249,7 +284,32 @@ def export_variant(plain):
     scene.export(OUT/f'glb/tapich{suffix}.glb')
     print('Overall mm',scene.extents*1000)
 
+def check_opening(parts):
+    # Discrete clearance test, not a spring stress or durability simulation.
+    def clear(a,b,label):
+        assert a.intersect(b).val().Volume()<1e-5,label
+    def pose(part,angle,dy=0,dz=0):
+        return part.rotate((0,-16,13.7),(1,-16,13.7),angle).translate((0,dy,dz))
+    flex=catches(.86)
+    keytool=opener.rotate((0,0,0),(1,0,0),90).translate((0,19.8,12.76))
+    clear(keytool,base,'key depth')
+    clear(keytool,flex,'key against depressed arms')
+    assert keytool.intersect(lid).val().Volume()>1
+    # At 24 degrees the rear tips clear the rim. Shift away from the
+    # slider before lifting out. The two fixed hooks have no through holes.
+    for angle,dy,dz in ([(a,0,0) for a in range(0,25,3)] +
+                        [(24,.65,0),(24,1.3,0),(24,1.3,4),(24,1.3,9)]):
+        cover=pose(flex if angle<18 else lid,angle,dy,dz)
+        for k in ('Shell','Deck','Slider','WirePlus','WireCell'):
+            clear(cover,parts[k],(k,angle,dy,dz))
+        for k in ('Keeper','MX0','MX1'):
+            moving=pose(parts[k],angle,dy,dz)
+            for fixed in ('Shell','Deck','Slider','WirePlus','WireCell'):
+                if moving.val().BoundingBox().zmin<parts[fixed].val().BoundingBox().zmax:
+                    clear(moving,parts[fixed],(k,fixed,angle,dy,dz))
+
 def check_mount(parts):
+    check_opening(parts)
     # Check the insertion envelope from the wire side, not just the final pose.
     for x in (-10,10):
         shoulder=box(x,0,10,15.6,15.6,14.8,.8)

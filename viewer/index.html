@@ -24,7 +24,7 @@ p{margin:0;line-height:1.55;color:#666661}
 .caps button{font-size:13px;padding:9px 14px}
 .modes,.paints,.caps{padding:5px;gap:3px;background:#ffffffdf;box-shadow:0 6px 26px #4739290d;border-radius:40px}
 .modes{bottom:12%;left:50%;transform:translateX(-50%);white-space:nowrap}
-button{color:inherit;font:inherit;cursor:pointer;border:none;background:transparent;border-radius:30px;padding:12px 19px}
+button{color:inherit;font:inherit;cursor:pointer;border:none;background:transparent;border-radius:30px;padding:12px 14px}
 button[aria-pressed=true]{color:white;background:#292927}
 button:hover{box-shadow:inset 0 0 0 1px #0003}
 .paints{right:4%;top:50%;transform:translateY(-50%);flex-direction:column;gap:12px;padding:12px}
@@ -37,7 +37,7 @@ header{top:14px}.caps{position:static;transform:none}.caps button{padding:8px;fo
 .desc{top:12%}h1{font-size:46px}.desc p{font-size:13px}
 .paints{top:auto;bottom:20%;right:50%;transform:translateX(50%);flex-direction:row}
 .paints button{width:24px;height:24px}
-.modes{bottom:10%;gap:1px}.modes button{padding:11px 1.65vw;font-size:min(3vw,12px)}
+.modes{bottom:10%;gap:1px}.modes button{padding:11px .99vw;font-size:min(2.84vw,12px)}
 .hint{display:none}footer{font-size:11px;bottom:13px}
 }
 body.render main>:not(canvas){display:none}
@@ -49,7 +49,7 @@ body.render main>:not(canvas){display:none}
 <a href="https://github.com/m1xxos/tapich">GitHub ↗</a></header>
 <section class="desc"><small>01 / ESP32-C6</small><h1>Tapich</h1><p>Пульт для чтения<br>Xteink X4 Pro · CrossPoint</p></section>
 <div class="paints" aria-label="Цвет"></div>
-<nav class="modes"><button aria-pressed="true">В сборе</button><button>Без крышки</button><button>По деталям</button><button>Снизу</button><button>Питание</button></nav>
+<nav class="modes"><button aria-pressed="true">В сборе</button><button>Без крышки</button><button>По деталям</button><button>Снизу</button><button>Питание</button><button>Открыть</button></nav>
 <div class="hint">Вращайте мышью · Колесо для масштаба · Двойной клик для сброса</div>
 <footer><span id="size"></span><a href="https://github.com/m1xxos/tapich/releases/latest">Скачать файлы ↓</a></footer>
 <div id="status">Загружаю модель…</div>

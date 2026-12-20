@@ -39,7 +39,7 @@ with sync_playwright() as pw:
     assert 'plain' not in page.url
     page.set_viewport_size({'width':1440,'height':1024})
     load('?render')
-    for i,name in enumerate(['tapich','inside','exploded','underside','power']):
+    for i,name in enumerate(['tapich','inside','exploded','underside','power','open']):
         page.locator('.modes button').nth(i).evaluate('b=>b.click()')
         snap(root/'docs'/f'{name}.png')
     page.locator('.modes button').first.evaluate('b=>b.click()')
@@ -51,6 +51,10 @@ with sync_playwright() as pw:
         assert page.locator('.paints button[aria-pressed=true]').count()==1
     snap(root/'.build/dark.png')
     assert ImageChops.difference(Image.open(root/'.build/dark.png'), Image.open(root/'.build/tapich.png')).getbbox()
+    load('?open=1')
+    assert page.get_by_role('button',name='Открыть').get_attribute('aria-pressed')=='true'
+    page.get_by_role('button',name='В сборе').click()
+    assert 'open=' not in page.url
     load('?power=1')
     assert page.get_by_role('button',name='Питание').get_attribute('aria-pressed')=='true'
     assert page.locator('#size').text_content()=='57 × 33.2 × 40 мм'
