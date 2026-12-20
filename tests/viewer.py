@@ -31,11 +31,13 @@ with sync_playwright() as pw:
     page.wait_for_selector('#status',state='hidden')
     assert 'plain=1' in page.url
     snap(root/'.build/mobile.png')
+    page.get_by_role('button',name='Снизу').click()
+    assert page.locator('.modes').bounding_box()['x']>=0
     page.get_by_role('button',name='С жабками').click()
     assert 'plain' not in page.url
     page.set_viewport_size({'width':1440,'height':1024})
     load('?render')
-    for i,name in enumerate(['tapich','inside','exploded']):
+    for i,name in enumerate(['tapich','inside','exploded','underside']):
         page.locator('.modes button').nth(i).evaluate('b=>b.click()')
         snap(root/'docs'/f'{name}.png')
     page.locator('.modes button').first.evaluate('b=>b.click()')

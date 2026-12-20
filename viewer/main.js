@@ -60,7 +60,7 @@ colors.forEach(([label,base],i)=>{
 function frame(){
  const w=canvas.parentElement.clientWidth,h=canvas.parentElement.clientHeight;
  const mobile=w<=760, ratio=w/h;
- const height=mode===2?Math.max(mobile?224:174,96/ratio):Math.max(mobile?115:94,(mobile?79:114)/ratio);
+ const height=mode===2?Math.max(mobile?260:202,96/ratio):mode===3?Math.max(74,85/ratio):Math.max(mobile?115:94,(mobile?79:114)/ratio);
  const shift=mobile||renderMode?0:height*ratio*.06;
  Object.assign(camera,{left:-height*ratio/2-shift,right:height*ratio/2-shift,top:height*.5,bottom:-height*.5});
  camera.updateProjectionMatrix();
@@ -68,8 +68,9 @@ function frame(){
  draw();
 }
 function reset(){
- controls.target.set(0,mode===2?52:mode===1?10:17,0);
+ controls.target.set(0,mode===2?65:mode===1?10:mode===3?22:19,0);
  camera.position.set(-69,mode===2?154:mode===1?275:290,196).add(controls.target);
+ if(mode===3) camera.position.set(-35,-310,100).add(controls.target);
  camera.zoom=1;
  controls.update();frame();
 }
@@ -77,9 +78,9 @@ function setMode(i,refit=true){
  mode=i;
  [...$('.modes').children].forEach((el,j)=>el.setAttribute('aria-pressed',i===j));
  for(const m of parts){
-  const upper=m.name.includes('Key')||/^(Plate|MX|Stem)/.test(m.name);
-  m.visible=i!==1||!upper;
-  const delta=m.name.includes('Key')?74:/^(MX|Stem)/.test(m.name)?59:m.name==='Plate'?36:m.name==='Shell'?0:20;
+  const upper=m.name.includes('Key')||/^(Plate|MX|Stem|Keeper)/.test(m.name);
+  m.visible=i===3?upper:i!==1||!(upper||m.name==="Deck");
+  const delta=m.name.includes('Key')?98:/^(MX|Stem)/.test(m.name)?62:({Plate:80,Keeper:49,Deck:35,Slider:36,Shell:0}[m.name]??19);
   m.position.y=m.userData.rest+(i===2?delta/1000:0);
  }
  if(refit) reset(); else draw();

@@ -7,9 +7,10 @@ import numpy as np
 OUT=Path(__file__).resolve().parents[1]/'models'
 for folder in ('stl','glb','step','3mf'):
     (OUT/folder).mkdir(parents=True,exist_ok=True)
-L,W,R=57,29,6
-PITCH,HOLE=20,14.1
-PLATE=18
+L,W,R=57,32,6
+PITCH,HOLE=20,14.55
+PLATE=22.5
+LIFT=4
 BAT=(27,20.5,6.2)
 def box(x,y,z,l,w,h,r=0):
     part=cq.Workplane('XY').box(l,w,h,centered=(True,True,False))
@@ -17,21 +18,78 @@ def box(x,y,z,l,w,h,r=0):
     return part.translate((x,y,z))
 def post(x,y,z,d,h):
     return cq.Workplane('XY').circle(d/2).extrude(h).translate((x,y,z))
-def ring(z,h):
-    return box(0,0,z,53.35,25.35,h,4.2).cut(box(0,0,z-1,50.9,22.9,h+2,3))
+# All dimensions in mm. USB points to +X, slider to -Y. The lid prints upside down.
+def rib_y(x,width,points):
+    return cq.Workplane('YZ',origin=(x-width/2,0,0)).polyline(points).close().extrude(width)
+
+def rib_x(y,width,points):
+    return cq.Workplane('XZ',origin=(0,y+width/2,0)).polyline(points).close().extrude(width)
+
 base=box(0,0,0,L,W,PLATE,R).edges('<Z').fillet(2.9)
-base=base.cut(box(0,0,1.8,L-3.2,W-3.2,20,R-1.6).edges('<Z').fillet(1))
-# USB plug clearance and side slider slot
+base=base.cut(box(0,0,1.8,L-3.2,W-3.2,25,R-1.6).edges('<Z').fillet(1))
 base=base.cut(box(28,0,3.0,6,13,6).edges('|X').fillet(1.7))
-base=base.cut(box(0,-14,11,6,5,3.2).edges('|Y').fillet(.6))
-# Two rails for bare XIAO, divider isolates the cell, ledge supports slider.
-for y in (-7.3,7.3):
-    base=base.union(box(16,y,1.7,19,2.4,1.4))
-base=base.union(box(3.8,0,1.7,1.2,19,7.7))
-base=base.union(box(0,-11.25,9.5,10,3.6,1))
-lid=box(0,0,PLATE,L,W,1.5,R).edges('>Z').fillet(.8).union(ring(15.7,2.4))
-for x in (-PITCH/2,PITCH/2):
-    lid=lid.cut(box(x,0,14,HOLE,HOLE,8))
+base=base.cut(box(0,-15,11.65,6,5,3.2).edges('|Y').fillet(.6))
+lid=box(0,0,PLATE,L,W,3.6,R).edges('>Z').fillet(.8)
+# Four independent spring arms. Push the ramps inward through the service slots.
+for side in (-1,1):
+    for x in (-13,13):
+        base=base.cut(box(x,side*15,11.15,6.6,4,2.95,.3).edges('|Y').fillet(.35))
+        arm=[(13.05,22.7),(14.1,22.7),(14.1,13.55),(14.94,13.85),
+             (14.94,12.85),(14.1,11.75),(13.05,11.75)]
+        lid=lid.union(rib_y(x,5.6,[(side*y,z) for y,z in arm]))
+    # End locators and depth stops for the electronics deck.
+    lid=lid.union(box(side*25.85,0,19.6,1.5,13,3.1,.45))
+    for x in (-20,-7,8,18):
+        lid=lid.union(box(x,side*10.48,11.25,2.5,1.8,11.5,.4))
+        base=base.union(box(x,side*11.72,1.7,3.5,2.2,7.7,.45))
+    # PCB slides toward the USB opening, between lateral guides.
+    base=base.union(box(15,side*6.6,1.7,19,1.7,1.7))
+    base=base.union(box(11,side*9.85,1.7,12,1.4,3.2,.35))
+    # Slider side cheeks, end fences and top stop. Terminals exit between fences.
+    lid=lid.union(box(side*5.2,-12.15,11.25,1.3,4.0,11.5,.25))
+    lid=lid.union(box(side*3.93,-10.07,11.25,1.0,1.15,11.5,.2))
+lid=lid.union(box(0,-12.45,15.65,9.5,2.55,7.1,.3))
+# Removable insulating deck. Its feet straddle the module, not the solder joints.
+deck=box(-3.55,0,9.4,45.3,24.6,1.6,2)
+deck=deck.union(box(0,-12.45,9.4,11.8,3.3,1.6,.6))
+for side in (-1,1):
+    for x in (-20,8):
+        deck=deck.union(box(x,side*12.7,9.4,4,2.8,1.6,.45))
+    for x in (9,16):
+        deck=deck.union(box(x,side*7.7,4.95,2.8,1.85,4.65,.3))
+# The cross-wall acts as the PCB rear stop and the cell end stop.
+deck=deck.union(box(3.83,0,2.15,2.4,13.8,7.45,.5))
+# Leads leave at the open edges. Deck tabs limit horizontal motion against the shell.
+deck=deck.union(box(-25.8,0,9.4,1.8,9,1.6,.4))
+deck=deck.union(box(22.5,0,9.4,8.35,5,1.6,.55))
+def mount(plate,centers):
+    # The flange enters the wider underside pocket; only the neck passes through.
+    for x in centers:
+        plate=plate.cut(box(x,0,22,16.15,16.15,2.95,.45))
+        plate=plate.cut(box(x,0,24,HOLE,HOLE,4,.5))
+    span=max(centers)+10
+    comb=box(0,-6.42,16.15,2*span,2.2,2.15,.45)
+    if len(centers)==2:
+        comb=comb.union(box(0,0,16.15,8.6,15,2.15,.4))
+        # Deflection stop directly above the partition, clear of the battery.
+        comb=comb.union(box(2.95,0,11.35,2.4,6,5.1,.45))
+    for side in (-1,1):
+        comb=comb.union(box(side*(span-2.2),0,16.15,4.4,15,2.15,.4))
+        for y in (-4.65,4.65):
+            # Lower bevel guides the comb past the square load-bearing shoulder.
+            profile=[(.24,22.8),(1.22,22.8),(1.22,14.95),
+                     (.24,14.95),(-.52,15.77),(-.52,16.0),(.24,16.0)]
+            plate=plate.union(rib_x(y,4.4,[(side*(span+x),z) for x,z in profile]))
+        for y in (-8.38,8.38):
+            plate=plate.union(box(side*(span-.72),y,16.2,2.3,1.15,6.5,.2))
+    # Relief for optional locating pins on five-pin switches.
+    for x in centers:
+        for dx in (-5.08,5.08):
+            comb=comb.cut(post(x+dx,0,15,2.4,4))
+    return plate,comb
+
+lid,keeper=mount(lid,(-PITCH/2,PITCH/2))
+sample,clip=mount(box(0,0,PLATE,24,20,3.6,1),(0,))
 # Hollow rounded key crown. Stem cavity starts at Z=0, stop at 3.8.
 def socket(gap):
     stem=post(0,0,0,5.55,7)
@@ -40,7 +98,7 @@ def socket(gap):
     return stem
 
 def key(gap=1.30, *, plain=False):
-    outer=box(0,0,-1.4,18.3,19.5,9.4,4.25).edges('>Z').fillet(2.4).edges('<Z').fillet(.55)
+    outer=box(0,0,.9,18.3,19.5,7.1,4.25).edges('>Z').fillet(2.4).edges('<Z').fillet(.55)
     cavity=box(0,0,-4,16.4,17.4,10.4,3.5).edges('>Z').fillet(1.65)
     face=outer.cut(cavity).union(socket(gap))
     if plain:
@@ -83,7 +141,7 @@ def export_variant(plain):
     printbed=tm.Scene()
     solids={}
     def add(name,part,color):
-        assert part.val().isValid(),name
+        assert part.val().isValid() and len(part.solids().vals())==1,name
         m=mesh(part)
         m.visual=tm.visual.TextureVisuals(material=tm.visual.material.PBRMaterial(baseColorFactor=tm.visual.color.hex_to_rgba(color)))
         scene.add_geometry(m,node_name=name,geom_name=name)
@@ -92,11 +150,12 @@ def export_variant(plain):
     add('Shell',base,'#f46b23')
     add('Plate',lid,'#ff8538')
     add('LiPo',box(-11.65,0,2.25,*BAT,1.6).edges('not |Z').fillet(.7),'#bdc6ca')
-    add('Tape',box(2.4,0,2.1,.9,19.7,6.5,.4),'#f8bc38')
+    add('Deck',deck,'#83adc1')
+    add('Keeper',keeper,'#f8bc38')
     add('XIAO',box(16,0,3.4,21,17.8,1.2,.7),'#164644')
     add('RF',box(13,0,4.6,11.4,12,1.8,.7),'#b2babb')
     add('USB',box(24.4,0,4.6,7.6,9,3.25).edges('|X').fillet(1.35).cut(box(26,0,4.94,7,8.35,2.55).edges('|X').fillet(1.1)),'#d7dcdf')
-    add('Slider',box(0,-11.05,10.5,8.6,3.6,4.2,.25).union(box(1,-14.2,11.6,1.8,3,2,.25)),'#373944')
+    add('Slider',box(0,-12.55,11.1,8.6,3.6,4.2,.25).union(box(1,-15.7,12.2,1.8,3,2,.25)),'#373944')
     for side,x in enumerate((-10,10)):
         tag=str(side)
         mx=box(x,0,14.5,13.8,13.8,5,.7).union(box(x,0,19.5,15.6,15.6,1.3,.8))
@@ -105,9 +164,10 @@ def export_variant(plain):
         for dx in (-4,4): mx=mx.union(post(x+dx,4,10.8,1,4))
         mx=mx.cut(post(x,0,22.2,6.4,5))
         stem=box(x,0,25.1,4,1.14,5.5).union(box(x,0,25.1,1.14,4,5.5))
-        add('Stem'+tag,stem,'#d2653b')
-        add('MX'+tag,mx,'#373741')
-        add('Key'+tag,cap.translate((x,0,26.8)),'#96cf54')
+        add('Stem'+tag,stem.translate((0,0,LIFT)),'#d2653b')
+        add('MX'+tag,mx.translate((0,0,LIFT)),'#373741')
+        add('Key'+tag,cap.translate((x,0,26.8+LIFT)),'#96cf54')
+    print('Checking assembly',suffix,flush=True)
     for i,(a,part) in enumerate(solids.items()):
         for b in list(solids)[i+1:]:
             assert part.intersect(solids[b]).val().Volume()<1e-5,(a,b)
@@ -115,8 +175,10 @@ def export_variant(plain):
         down=solids['Key'+i].translate((0,0,-4))
         assert down.intersect(lid).val().Volume()<1e-5
         assert down.intersect(solids['MX'+i]).val().Volume()<1e-5
-    for name,part,x,y in [('base',base,0,0),('plate',lid,0,34),('key',cap,-12,62),('key2',cap,12,62),('fit',coupon,0,80)]:
-        if name in ('plate','fit') or (plain and name.startswith('key')): part=part.rotate((0,0,0),(1,0,0),180)
+    if not plain:
+        check_mount(solids)
+    for name,part,x,y in [('base',base,0,0),('plate',lid,0,38),('deck',deck,0,74),('keeper',keeper,0,100),('key',cap,-12,123),('key2',cap,12,123),('fit',coupon,0,141)]:
+        if name in ('plate','fit','deck','keeper') or (plain and name.startswith('key')): part=part.rotate((0,0,0),(1,0,0),180)
         m=mesh(part)
         m.apply_translation([0,0,-m.bounds[0,2]])
         if name=='key' or (not plain and name!='key2'):
@@ -132,5 +194,44 @@ def export_variant(plain):
     scene.export(OUT/f'glb/tapich{suffix}.glb')
     print('Overall mm',scene.extents*1000)
 
+def check_mount(parts):
+    # Check the insertion envelope from the wire side, not just the final pose.
+    for x in (-10,10):
+        shoulder=box(x,0,10,15.6,15.6,14.8,.8)
+        neck=box(x,0,10,13.4,13.4,21,1)
+        assert lid.intersect(shoulder.union(neck)).val().Volume()<1e-5
+        for dx in (-5.08,5.08):
+            assert keeper.intersect(post(x+dx,0,15,1.8,4)).val().Volume()<1e-5
+        # The slots remain open to +Y even with insulated wires already attached.
+        for dx in (-4,4):
+            path=box(x+dx,6,12,2.6,10,6.45)
+            assert keeper.intersect(path).val().Volume()<1e-5
+    # In the relaxed position, the hooks must actually catch if pulled apart.
+    assert base.intersect(lid.translate((0,0,1))).val().Volume()>1
+    assert keeper.translate((0,0,-.8)).intersect(lid).val().Volume()>1
+    assert clip.translate((0,0,-.8)).intersect(sample).val().Volume()>1
+    assert sample.intersect(clip).val().Volume()<1e-5
+    for part in ('MX0','MX1'):
+        assert parts[part].translate((0,0,-.5)).intersect(keeper).val().Volume()>1
+        assert parts[part].translate((0,0,.5)).intersect(lid).val().Volume()>1
+    # Model the insertion order of the board, then the deck and slider.
+    for part in ('XIAO','RF','USB'):
+        assert parts[part].translate((-2,0,0)).intersect(base).val().Volume()<1e-5
+    assert parts['Slider'].translate((0,3.5,0)).intersect(base).val().Volume()<1e-5
+    for part in ('Shell','XIAO','RF','USB','LiPo'):
+        for dz in (1,4,8):
+            assert deck.translate((0,0,dz)).intersect(parts[part]).val().Volume()<1e-5
+
+def test_print():
+    bed=tm.Scene()
+    for name,part,y in [('mx-seat',sample,0),('mx-clip',clip,22)]:
+        m=mesh(part.rotate((0,0,0),(1,0,0),180))
+        m.apply_translation([0,0,-m.bounds[0,2]])
+        m.export(OUT/'stl'/(name+'.stl'))
+        m.apply_translation([0,y,0])
+        bed.add_geometry(m,geom_name=name,node_name=name)
+    bed.export(OUT/'3mf/mx-test.3mf')
+
+test_print()
 for plain in (False,True):
     export_variant(plain)
