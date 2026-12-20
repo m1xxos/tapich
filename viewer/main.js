@@ -69,7 +69,7 @@ function frame(){
 }
 function reset(){
  controls.target.set(0,mode===2?52:mode===1?10:17,0);
- camera.position.set(-69,mode===2?154:mode===1?275:149,196).add(controls.target);
+ camera.position.set(-69,mode===2?154:mode===1?275:290,196).add(controls.target);
  camera.zoom=1;
  controls.update();frame();
 }
@@ -95,6 +95,18 @@ new GLTFLoader().load('tapich.glb',gltf=>{
  model.traverse(m=>{
   if(!m.isMesh)return;
   m.material=m.material.clone();
+  // Approximate ambient occlusion on the recessed floors in local CAD units.
+  if(m.name.startsWith('Key')){
+   const pos=m.geometry.attributes.position;
+   const shade=new Float32Array(pos.count*3).fill(1);
+   m.geometry.computeBoundingBox();
+   const floorZ=m.geometry.boundingBox.max.z-.64;
+   for(let i=0;i<pos.count;i++){
+    if(Math.abs(pos.getZ(i)-floorZ)<.001) shade.fill(.37,3*i,3*i+3);
+   }
+   m.geometry.setAttribute('color',new T.BufferAttribute(shade,3));
+   m.material.vertexColors=true;
+  }
   m.material.roughness=.54;
   m.material.metalness=/^(RF|USB|LiPo)/.test(m.name)?.55:0;
   m.castShadow=m.receiveShadow=true;

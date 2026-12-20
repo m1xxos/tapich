@@ -42,23 +42,26 @@ def socket(gap):
 def key(gap=1.30):
     outer=box(0,0,-1.4,18.3,19.5,9.4,4.25).edges('>Z').fillet(2.4).edges('<Z').fillet(.55)
     cavity=box(0,0,-4,16.4,17.4,10.4,3.5).edges('>Z').fillet(1.65)
-    # Elliptical sections flare into the cap, then lean out to a rounded tip.
-    # Each row gives height, lateral offset and radii in X and Y (mm).
-    sections=[
-        (6.95,4.95,3.26,2.05),
-        (7.87,5.04,3.14,1.98),
-        (8.05,5.13,2.98,1.87),
-        (8.60,5.43,2.52,1.63),
-        (10.4,5.94,1.76,1.40),
-        (11.4,6.32,1.23,1.04),
-        (11.88,6.43,.69,.60),
-        (12.00,6.43,.22,.20),
-    ]
-    for sign in (-1,1):
-        rings=[cq.Workplane('XY',origin=(sign*x,5.95,z)).ellipse(rx,ry).val()
-               for z,x,rx,ry in sections]
-        outer=outer.union(cq.Solid.makeLoft(rings))
-    return outer.cut(cavity).union(socket(gap))
+    # Four layers of engraving at 0.16 mm, leaving 0.96 mm over the cavity.
+    floor=8-.64
+    outline=(cq.Workplane('XY').moveTo(-1.35,3.8)
+        .threePointArc((0,3.93),(1.35,3.8))
+        .threePointArc((4.25,5.25),(5.85,1.95))
+        .threePointArc((6.6,-.9),(5.15,-3.35))
+        .threePointArc((0,-5),(-5.15,-3.35))
+        .threePointArc((-6.6,-.9),(-5.85,1.95))
+        .threePointArc((-4.25,5.25),(-1.35,3.8)).close().val())
+    inner=outline.offset2D(-.85)[0]
+    groove=cq.Solid.extrudeLinear(outline,[inner],cq.Vector(0,0,1))
+    face=outer.cut(cavity).union(socket(gap)).cut(groove.translate((0,0,floor)))
+    for x in (-3.55,3.55):
+        face=face.cut(post(x,2.77,floor,1.85,1))
+    smile=(cq.Workplane('XY').moveTo(-3.48,-1.05)
+           .threePointArc((0,-2.62),(3.48,-1.05))
+           .threePointArc((3.45,-.4),(2.80,-.43))
+           .threePointArc((0,-1.68),(-2.80,-.43))
+           .threePointArc((-3.45,-.4),(-3.48,-1.05)).close().extrude(1))
+    return face.cut(smile.translate((0,0,floor)))
 cap=key()
 coupon=box(0,0,5,27,8,1.6,1)
 for x,g in zip((-9,0,9),(1.2,1.3,1.4)):
