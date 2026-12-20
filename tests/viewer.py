@@ -32,12 +32,14 @@ with sync_playwright() as pw:
     assert 'plain=1' in page.url
     snap(root/'.build/mobile.png')
     page.get_by_role('button',name='Снизу').click()
+    page.get_by_role('button',name='Питание').click()
+    snap(root/'.build/mobile-power.png')
     assert page.locator('.modes').bounding_box()['x']>=0
     page.get_by_role('button',name='С жабками').click()
     assert 'plain' not in page.url
     page.set_viewport_size({'width':1440,'height':1024})
     load('?render')
-    for i,name in enumerate(['tapich','inside','exploded','underside']):
+    for i,name in enumerate(['tapich','inside','exploded','underside','power']):
         page.locator('.modes button').nth(i).evaluate('b=>b.click()')
         snap(root/'docs'/f'{name}.png')
     page.locator('.modes button').first.evaluate('b=>b.click()')
@@ -49,6 +51,9 @@ with sync_playwright() as pw:
         assert page.locator('.paints button[aria-pressed=true]').count()==1
     snap(root/'.build/dark.png')
     assert ImageChops.difference(Image.open(root/'.build/dark.png'), Image.open(root/'.build/tapich.png')).getbbox()
+    load('?power=1')
+    assert page.get_by_role('button',name='Питание').get_attribute('aria-pressed')=='true'
+    assert page.locator('#size').text_content()=='57 × 33.2 × 40 мм'
     assert not errors,errors
     chrome.close()
 httpd.shutdown()

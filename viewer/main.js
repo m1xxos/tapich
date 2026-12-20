@@ -29,10 +29,10 @@ sun.shadow.radius=4;
 scene.add(sun);
 const floor=new T.Mesh(new T.PlaneGeometry(700,700),new T.ShadowMaterial({opacity:.14}));
 floor.rotation.x=-Math.PI/2;
-floor.position.y=-.15;
+floor.position.y=-1.35;
 floor.receiveShadow=true;
 scene.add(floor);
-let mode=0,model,parts=[],paint=0;
+let mode=new URLSearchParams(location.search).has("power")?4:0,model,parts=[],paint=0;
 const colors=[
  ['Листва',0x327454,0x93d355],
  ['Мандарин',0xe85918,0xff963a],['Молоко',0xe4ded3,0xfffaf2],
@@ -60,7 +60,7 @@ colors.forEach(([label,base],i)=>{
 function frame(){
  const w=canvas.parentElement.clientWidth,h=canvas.parentElement.clientHeight;
  const mobile=w<=760, ratio=w/h;
- const height=mode===2?Math.max(mobile?260:202,96/ratio):mode===3?Math.max(74,85/ratio):Math.max(mobile?115:94,(mobile?79:114)/ratio);
+ const height=mode===2?Math.max(mobile?260:202,96/ratio):mode===4?Math.max(66,(mobile?72:94)/ratio):mode===3?Math.max(74,85/ratio):Math.max(mobile?115:94,(mobile?79:114)/ratio);
  const shift=mobile||renderMode?0:height*ratio*.06;
  Object.assign(camera,{left:-height*ratio/2-shift,right:height*ratio/2-shift,top:height*.5,bottom:-height*.5});
  camera.updateProjectionMatrix();
@@ -70,17 +70,22 @@ function frame(){
 function reset(){
  controls.target.set(0,mode===2?65:mode===1?10:mode===3?22:19,0);
  camera.position.set(-69,mode===2?154:mode===1?275:290,196).add(controls.target);
+ if(mode===1) camera.position.set(-54,365,87).add(controls.target);
+ if(mode===4) camera.position.set(0,320,5).add(controls.target);
  if(mode===3) camera.position.set(-35,-310,100).add(controls.target);
  camera.zoom=1;
  controls.update();frame();
 }
 function setMode(i,refit=true){
  mode=i;
+ const url=new URL(location.href);
+ if(i===4) url.searchParams.set('power','1'); else url.searchParams.delete('power');
+ history.replaceState(null,'',url);
  [...$('.modes').children].forEach((el,j)=>el.setAttribute('aria-pressed',i===j));
  for(const m of parts){
   const upper=m.name.includes('Key')||/^(Plate|MX|Stem|Keeper)/.test(m.name);
-  m.visible=i===3?upper:i!==1||!(upper||m.name==="Deck");
-  const delta=m.name.includes('Key')?98:/^(MX|Stem)/.test(m.name)?62:({Plate:80,Keeper:49,Deck:35,Slider:36,Shell:0}[m.name]??19);
+  m.visible=i===4?/^(Shell|Pad|Wire|LiPo|Slider)/.test(m.name):i===3?upper:i!==1||!(upper||m.name==="Deck");
+  const delta=m.name.includes('Key')?98:/^(MX|Stem)/.test(m.name)?62:({Plate:80,Keeper:49,Deck:35,Slider:19,Shell:0}[m.name]??19);
   m.position.y=m.userData.rest+(i===2?delta/1000:0);
  }
  if(refit) reset(); else draw();
@@ -125,6 +130,8 @@ function selectCaps(plain){
    m.geometry.setAttribute('color',new T.BufferAttribute(shade,3));
    m.material.vertexColors=true;
   }
+  if(m.name==='LiPo') m.material.color.setHex(0x89949f);
+  if(m.name==='WireMinus') m.material.color.setHex(0x090b0f);
   m.material.roughness=.54;
   m.material.metalness=/^(RF|USB|LiPo)/.test(m.name)?.55:0;
   m.castShadow=m.receiveShadow=true;

@@ -34,7 +34,14 @@ for mesh in (plain,plainbed.geometry['key-plain'],plainbed.geometry['key2']):
 
 sample=tm.load_scene('models/3mf/mx-test.3mf')
 assert set(sample.geometry)=={'mx-seat','mx-clip'}
-for layout in (sample,bed,plainbed):
+upgrade=tm.load_scene('models/3mf/power-upgrade.3mf')
+assert set(upgrade.geometry)=={'base','deck'}
+for name,obj in upgrade.geometry.items():
+    assert abs(obj.volume-bed.geometry[name].volume)<.001
+for scene in (model,plainmodel):
+    assert {'PadPlus','PadMinus','WirePlus','WireMinus','WireCell'} <= set(scene.geometry)
+    assert abs(scene.extents*1000-[57,40,33.2]).max()<.01
+for layout in (sample,bed,plainbed,upgrade):
     parts=layout.dump()
     for i,part in enumerate(parts):
         assert part.is_volume and abs(part.bounds[0,2])<.001

@@ -25,7 +25,7 @@ def rib_y(x,width,points):
 def rib_x(y,width,points):
     return cq.Workplane('XZ',origin=(0,y+width/2,0)).polyline(points).close().extrude(width)
 
-base=box(0,0,0,L,W,PLATE,R).edges('<Z').fillet(2.9)
+base=box(0,0,-1.2,L,W,PLATE+1.2,R).edges('<Z').fillet(2.9)
 base=base.cut(box(0,0,1.8,L-3.2,W-3.2,25,R-1.6).edges('<Z').fillet(1))
 base=base.cut(box(28,0,3.0,6,13,6).edges('|X').fillet(1.7))
 base=base.cut(box(0,-15,11.65,6,5,3.2).edges('|Y').fillet(.6))
@@ -41,13 +41,23 @@ for side in (-1,1):
     lid=lid.union(box(side*25.85,0,19.6,1.5,13,3.1,.45))
     for x in (-20,-7,8,18):
         lid=lid.union(box(x,side*10.48,11.25,2.5,1.8,11.5,.4))
-        base=base.union(box(x,side*11.72,1.7,3.5,2.2,7.7,.45))
+        # Leave a continuous lane beside the cell for its insulated lead.
+        sx=-14 if side==-1 and x==-7 else x
+        base=base.union(box(sx,side*11.72,1.7,3.5,2.2,7.7,.45))
     # PCB slides toward the USB opening, between lateral guides.
-    base=base.union(box(15,side*6.6,1.7,19,1.7,1.7))
-    base=base.union(box(11,side*9.85,1.7,12,1.4,3.2,.35))
+    base=base.union(box(13,side*6.15,1.7,15,1.45,1.7))
+    if side==1:
+        base=base.union(box(11,9.85,1.7,12,1.4,3.2,.35))
     # Slider side cheeks, end fences and top stop. Terminals exit between fences.
     lid=lid.union(box(side*5.2,-12.15,11.25,1.3,4.0,11.5,.25))
     lid=lid.union(box(side*3.93,-10.07,11.25,1.0,1.15,11.5,.2))
+# Recess the solder area and fan out toward the slider edge. The open
+# trough includes 2 mm of PCB travel during USB insertion. Floor >= 1.4.
+base=base.cut(box(11.45,-3.35,.2,10.3,14.4,6,1.2).edges('<Z').fillet(.48))
+base=base.cut(box(7.5,-9.6,1.05,10,2.35,5,.65).edges('<Z').fillet(.35))
+base=base.union(box(20.1,-9.85,1.7,5.5,1.4,3.2,.35))
+# Low divider keeps the two insulated runs apart without crossing the PCB.
+base=base.union(box(11.8,-5.7,.1,1,7.1,1.35,.45))
 lid=lid.union(box(0,-12.45,15.65,9.5,2.55,7.1,.3))
 # Removable insulating deck. Its feet straddle the module, not the solder joints.
 deck=box(-3.55,0,9.4,45.3,24.6,1.6,2)
@@ -56,12 +66,48 @@ for side in (-1,1):
     for x in (-20,8):
         deck=deck.union(box(x,side*12.7,9.4,4,2.8,1.6,.45))
     for x in (9,16):
-        deck=deck.union(box(x,side*7.7,4.95,2.8,1.85,4.65,.3))
+        deck=deck.union(box(x,side*7.7,5.35,2.8,1.85,4.25,.3))
 # The cross-wall acts as the PCB rear stop and the cell end stop.
 deck=deck.union(box(3.83,0,2.15,2.4,13.8,7.45,.5))
 # Leads leave at the open edges. Deck tabs limit horizontal motion against the shell.
 deck=deck.union(box(-25.8,0,9.4,1.8,9,1.6,.4))
 deck=deck.union(box(22.5,0,9.4,8.35,5,1.6,.55))
+# Slots open to the edge so a wired switch never has to pass through a hole.
+for x,w in ((13.25,4.0),(-10.65,3.8)):
+    deck=deck.cut(box(x,-12.15,9,w,6.6,3,.95))
+# Seeed XIAO ESP32-C6 v1.0 KiCad. USB points along X, Y opposes KiCad Y.
+# TP9 VBAT and TP10 GND, both 2.032 x 1.016 mm.
+px=16+102.87-108.4612
+py=72.876-71.0946
+ny=72.876-73.6346
+def lead(points,radius=.5):
+    # Round polyline corners with tangent arcs before sweeping the insulation.
+    pts=[cq.Vector(*p) for p in points]
+    edges=[]
+    start=pts[0]
+    for a,b,c in zip(pts,pts[1:],pts[2:]):
+        u,v=(a-b).normalized(),(c-b).normalized()
+        d=min(1.65,.45*(a-b).Length,.45*(c-b).Length)
+        first,last=b+u*d,b+v*d
+        edges.append(cq.Edge.makeLine(start,first))
+        edges.append(cq.Edge.makeTangentArc(first,-u,last))
+        start=last
+    edges.append(cq.Edge.makeLine(start,pts[-1]))
+    path=cq.Wire.assembleEdges(edges)
+    return cq.Workplane(cq.Plane(pts[0],normal=pts[1]-pts[0])).circle(radius).sweep(path)
+
+power={
+    'PadPlus':box(px,py,1.4,2.5,1.65,2,.52),
+    'PadMinus':box(px,ny,1.4,2.5,1.65,2,.52),
+    'WirePlus':lead([(px+1.25,py,2.35),(13.5,py,2.35),(13.5,-10.25,2.35),
+                     (13.5,-10.25,12.55),(13.5,-8.05,12.55),(2,-8.05,12.55),(2,-10.75,12.55)]),
+    'WireMinus':lead([(px,ny-.825,2.35),(px,-9.72,2.35),(3.85,-9.72,2.35),
+                      (3.85,-9.72,4.35),(3.85,-8.1,4.35),(1.85,-8.1,4.35)]),
+    'WireCell':lead([(1.85,-7.85,6.85),(3.85,-7.85,6.85),(3.85,-11.55,6.85),
+                     (-10.65,-11.55,6.85),(-10.65,-11.55,12.6),(-10.65,-8,12.6),
+                     (0,-8,12.6),(0,-10.75,12.6)])
+}
+
 def mount(plate,centers):
     # The flange enters the wider underside pocket; only the neck passes through.
     for x in centers:
@@ -152,9 +198,9 @@ def export_variant(plain):
     add('LiPo',box(-11.65,0,2.25,*BAT,1.6).edges('not |Z').fillet(.7),'#bdc6ca')
     add('Deck',deck,'#83adc1')
     add('Keeper',keeper,'#f8bc38')
-    add('XIAO',box(16,0,3.4,21,17.8,1.2,.7),'#164644')
-    add('RF',box(13,0,4.6,11.4,12,1.8,.7),'#b2babb')
-    add('USB',box(24.4,0,4.6,7.6,9,3.25).edges('|X').fillet(1.35).cut(box(26,0,4.94,7,8.35,2.55).edges('|X').fillet(1.1)),'#d7dcdf')
+    add('XIAO',box(16,0,3.4,20.955,17.78,1.6,1.905),'#164644')
+    add('RF',box(13,0,5.0,11.4,12,1.8,.7),'#b2babb')
+    add('USB',box(24.4,0,5.0,7.6,9,3.25).edges('|X').fillet(1.35).cut(box(26,0,5.34,7,8.35,2.55).edges('|X').fillet(1.1)),'#d7dcdf')
     add('Slider',box(0,-12.55,11.1,8.6,3.6,4.2,.25).union(box(1,-15.7,12.2,1.8,3,2,.25)),'#373944')
     for side,x in enumerate((-10,10)):
         tag=str(side)
@@ -167,6 +213,8 @@ def export_variant(plain):
         add('Stem'+tag,stem.translate((0,0,LIFT)),'#d2653b')
         add('MX'+tag,mx.translate((0,0,LIFT)),'#373741')
         add('Key'+tag,cap.translate((x,0,26.8+LIFT)),'#96cf54')
+    for name,obj in power.items():
+        add(name,obj,'#da9a33' if name.startswith('Pad') else '#252836' if name=='WireMinus' else '#ef352a')
     print('Checking assembly',suffix,flush=True)
     for i,(a,part) in enumerate(solids.items()):
         for b in list(solids)[i+1:]:
@@ -187,6 +235,13 @@ def export_variant(plain):
             cq.exporters.export(part.translate((0,0,-part.val().BoundingBox().zmin)),str(OUT/'step'/(name+'.step')))
         m.apply_translation([x,y,0])
         printbed.add_geometry(m,geom_name=name,node_name=name)
+    if not plain:
+        upgrade=tm.Scene()
+        for name,y in [('base',0),('deck',-38)]:
+            obj=printbed.geometry[name].copy()
+            obj.apply_translation([0,y,0])
+            upgrade.add_geometry(obj,geom_name=name,node_name=name)
+        upgrade.export(OUT/'3mf/power-upgrade.3mf')
     printbed.export(OUT/f'3mf/tapich{suffix}.3mf')
     assembly.export(str(OUT/f'step/tapich{suffix}.step'))
     scene.apply_transform(tm.transformations.rotation_matrix(-np.pi/2,[1,0,0]))
@@ -215,7 +270,14 @@ def check_mount(parts):
         assert parts[part].translate((0,0,-.5)).intersect(keeper).val().Volume()>1
         assert parts[part].translate((0,0,.5)).intersect(lid).val().Volume()>1
     # Model the insertion order of the board, then the deck and slider.
-    for part in ('XIAO','RF','USB'):
+    # Sweep the solder envelopes through the USB slide and check a 3.2 mm pocket.
+    for y in (py,ny):
+        envelope=box(px-1,y,.21,4.5,1.65,3.19)
+        assert base.intersect(envelope).val().Volume()<1e-5
+    # Open side slots admit leads with slack when lowering the deck.
+    for x in (-10.65,13.5):
+        assert deck.intersect(box(x,-12,9,2,4.7,3)).val().Volume()<1e-5
+    for part in ('XIAO','RF','USB','PadPlus','PadMinus'):
         assert parts[part].translate((-2,0,0)).intersect(base).val().Volume()<1e-5
     assert parts['Slider'].translate((0,3.5,0)).intersect(base).val().Volume()<1e-5
     for part in ('Shell','XIAO','RF','USB','LiPo'):
