@@ -44,12 +44,8 @@ for side in (-1,1):
         # Entry and blind undercut share a continuous 0.8 mm outer skin.
         base=base.cut(box(x+TRAVEL,side*14.15,11.55,4.35,2.1,6,.22))
         base=base.cut(box(x+TRAVEL/2,side*14.15,11.55,TRAVEL+4.35,2.1,2.92,.22))
-    # Integral side and end stops. No centre insert, no fasteners.
-    for x in (-20,-14 if side==-1 else -6):
-        base=base.union(box(x,CELL_Y+side*11.52,1.7,3.8,1.84,4.8,.56))
-    base=base.union(box(4.28,side*4.6,1.7,1.77,3.2,2.7,.3).edges('>Z').fillet(.32))
-    base=base.union(box(23.55,side*5.96,1.7,4.4,1.42,1.7,.3))
-    base=base.union(box(13,side*6.15,1.7,15,1.45,1.7))
+    # Single support on each side, interrupted only by the BAT lead exit.
+    base=base.union(box(15.6,side*6.12,1.7,20.3,1.48,1.7,.32))
     if side==1:
         base=base.union(box(11,9.85,1.7,12,1.4,3.2,.35))
 # Recessed button on the rear, with finger relief.
@@ -90,11 +86,13 @@ lid=panel.union(locking_tab(0))
 base=base.cut(box(11.45,-3.35,.2,10.3,14.4,6,1.2).edges('<Z').fillet(.48))
 base=base.cut(box(7.5,-9.6,1.05,10,2.35,5,.65).edges('<Z').fillet(.35))
 base=base.union(box(20.1,-9.85,1.7,5.5,1.4,3.2,.35))
-# Low divider keeps the two insulated runs apart without crossing the PCB.
-base=base.union(box(11.8,-5.7,.1,1,7.1,1.35,.45))
-# Short end curbs locate the pouch without covering either bay.
-for x in (-26.05,2.84):
-    base=base.union(box(x,0,1.7,1.25,7,4.45,.45).edges('>Z').fillet(.37))
+# One low cradle replaces the six cell stops and the two PCB backstops.
+# The opening extends all the way to the wire channel on the slider side.
+cradle=box(-10.7425,CELL_Y,1.7,31.815,24.1,2.7,3.8)
+cradle=cradle.cut(box(-11.605,CELL_Y,1.6,27.64,21.2,3.5,1.95))
+cradle=cradle.cut(box(-2.2,-11.2,1.6,20.4,10,3.5,1))
+cradle=cradle.edges('>Z').fillet(.3)
+base=base.union(cradle)
 # Shelf grows from the wall at 45 degrees and leaves a wire passage below.
 base=base.union(rib_y(0,9.6,[(-14.65,7.6),(-14.65,10.96),(-10.68,10.96),
                              (-10.68,10),(-13.08,7.6)]))
@@ -132,13 +130,21 @@ power={
 }
 
 # Hollow rounded key crown. Stem cavity starts at Z=0, stop at 3.8.
+GAPS=(1.25,1.35,1.45,1.55)
+DEFAULT_GAP=1.35
+
 def socket(gap):
-    stem=post(0,0,0,5.55,6.25)
-    for a,b in [(4.25,gap),(gap,4.25)]:
-        stem=stem.cut(box(0,0,-.2,a,b,4))
+    # Split the receiver on Y. A short flared entry guides the MX stem;
+    # the remaining 3.3 mm of straight wall provides the fit.
+    stem=post(0,0,0,5.95,6.25)
+    for a,b in [(4.25,gap),(gap,7)]:
+        slot=box(0,0,-.1,a,b,3.9)
+        entry=(cq.Workplane('XY').rect(a+.42,b+.42)
+               .workplane(offset=.5).rect(a,b).loft(ruled=True))
+        stem=stem.cut(slot.union(entry))
     return stem
 
-def key(gap=1.30, *, plain=False):
+def key(gap=DEFAULT_GAP, *, plain=False):
     outer=box(0,0,-1.6,18.8,20.3,8.6,4.35).edges('>Z').fillet(2.4).edges('<Z').fillet(.55)
     cavity=box(0,0,-4,16.7,18.2,9.4,2.55).edges('>Z').fillet(1.65)
     face=outer.cut(cavity).union(socket(gap))
@@ -164,10 +170,10 @@ def key(gap=1.30, *, plain=False):
            .threePointArc((0,-1.68),(-2.80,-.43))
            .threePointArc((-3.45,-.4),(-3.48,-1.05)).close().extrude(1))
     return face.cut(smile.translate((0,0,floor)))
-coupon=box(0,0,5,27,8,1.6,1)
-for x,g in zip((-9,0,9),(1.2,1.3,1.4)):
-    coupon=coupon.union(socket(g).intersect(post(0,0,0,6,5.5)).translate((x,0,0)))
-coupon=coupon.cut(post(-12.2,3.8,4,2.1,4))
+coupon=box(0,0,5,36,8,1.6,1)
+for x,g in zip((-13.5,-4.5,4.5,13.5),GAPS):
+    coupon=coupon.union(socket(g).translate((x,0,0)))
+coupon=coupon.cut(post(-16.8,3.8,4,2.1,4))
 def mesh(part):
     v,f=part.val().tessellate(.025,.12)
     m=tm.Trimesh(np.array([p.toTuple() for p in v]),np.array(f))
@@ -235,7 +241,7 @@ def export_variant(plain):
     if not plain:
         check_mount(solids)
     for name,part,x,y in [('base',base,0,0),('plate',lid,0,38),('key',cap,-12,79),('key2',cap,12,79),('fit',coupon,0,100)]:
-        if name in ('plate','fit') or (plain and name.startswith('key')): part=part.rotate((0,0,0),(1,0,0),180)
+        if name in ('plate','fit') or name.startswith('key'): part=part.rotate((0,0,0),(1,0,0),180)
         m=mesh(part)
         m.apply_translation([0,0,-m.bounds[0,2]])
         if name=='key' or (not plain and name!='key2'):
@@ -244,6 +250,17 @@ def export_variant(plain):
             cq.exporters.export(part.translate((0,0,-part.val().BoundingBox().zmin)),str(OUT/'step'/(name+'.step')))
         m.apply_translation([x,y,0])
         printbed.add_geometry(m,geom_name=name,node_name=name)
+    # Matched pairs are ready to print separately after choosing a fit.
+    folder=OUT/'3mf/caps'
+    folder.mkdir(exist_ok=True)
+    for g in GAPS:
+        pair=tm.Scene()
+        variant=mesh(key(g,plain=plain).rotate((0,0,0),(1,0,0),180))
+        for i,x in enumerate((-11,11)):
+            obj=variant.copy()
+            obj.apply_translation([x,0,-obj.bounds[0,2]])
+            pair.add_geometry(obj,geom_name=f'Key{i}',node_name=f'Key{i}')
+        pair.export(folder/f'caps{suffix}-{g:.2f}.3mf')
     printbed.export(OUT/f'3mf/tapich{suffix}.3mf')
     assembly.export(str(OUT/f'step/tapich{suffix}.step'))
     scene.apply_transform(tm.transformations.rotation_matrix(-np.pi/2,[1,0,0]))

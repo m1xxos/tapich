@@ -17,7 +17,7 @@ assert abs(key.extents[1]-20.3)<.01
 assert abs(key.extents[2]-8.6)<.01
 # The engraved contour, eyes and smile have four distinct, flat floors.
 for mesh in (key,bed.geometry['key'],bed.geometry['key2']):
-    floors=mesh.submesh([abs(mesh.triangles[:,:,2]-7.96).max(axis=1)<.001],append=True,repair=False)
+    floors=mesh.submesh([abs(mesh.triangles[:,:,2]-.64).max(axis=1)<.001],append=True,repair=False)
     assert nx.number_connected_components(nx.Graph(floors.edges.tolist()))==4
 
 # Plain caps print face down. Both variants share the envelope and MX socket.
@@ -52,3 +52,32 @@ for layout in (lock,bed,plainbed):
         for other in parts[:i]:
             a,b=part.bounds,other.bounds
             assert any(a[1,k]<b[0,k] or b[1,k]<a[0,k] for k in (0,1))
+
+
+# Face-down sockets have two separate lobes on each open layer and a
+# continuous axial opening to the end of the split.
+def check_socket(obj, x, y, mouth, gap):
+    for depth in (.2, .8, 2.4, 3.65):
+        segments=tm.intersections.mesh_plane(obj,[0,0,1],[0,0,mouth-depth])
+        lines=segments[:,:,:2]-[x,y]
+        expected=gap+max(0,.5-depth)*.84
+        for axis in (0,1):
+            for side in (-1,1):
+                edges=lines[abs(lines[:,:,axis]-side*expected/2).max(axis=1)<.002]
+                assert len(edges)>0
+        # The Y slot goes completely through the round boss.
+        near=lines[abs(lines[:,:,1]).min(axis=1)<3]
+        assert ((near[:,:,0].min(axis=1)>=expected/2-.002) |
+                (near[:,:,0].max(axis=1)<=-expected/2+.002)).all(), depth
+
+for obj in (key,plain):
+    check_socket(obj,0,0,7,1.35)
+gauge=tm.load_mesh('models/stl/fit.stl')
+for i,gap in enumerate((1.25,1.35,1.45,1.55)):
+    check_socket(gauge,-13.5+9*i,0,6.6,gap)
+    for variant in ('caps','caps-plain'):
+        pair=tm.load_scene(f'models/3mf/caps/{variant}-{gap:.2f}.3mf')
+        assert len(pair.geometry)==2
+        for obj in pair.dump():
+            assert obj.is_volume and abs(obj.bounds[0,2])<.001
+            check_socket(obj,obj.bounds[:,0].mean(),0,7,gap)
