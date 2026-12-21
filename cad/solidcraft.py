@@ -11,7 +11,7 @@ STUDY = "Page turns"
 
 
 def build(name):
-    target = name.replace("tapich","tapich-fdm")
+    target = name.replace("tapich","tapich-fit")
     with subprocess.Popen([CLI, "mcp", "--headless", "--allow-path", str(ROOT)],
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as server:
         serial = 0
@@ -60,7 +60,7 @@ def build(name):
         cmd("occurrence.ground", occurrence=occ["Shell"], grounded=True)
         stationary = [v for k,v in occ.items() if not k.startswith(("Key","Stem"))]
         cmd("joint.rigid_group", occurrences=stationary)
-        for i, x in enumerate((-9.75,9.75)):
+        for i, x in enumerate((-10.2,10.2)):
             key = occ[f"Key{i}"]
             cmd("joint.rigid_group", occurrences=[key,occ[f"Stem{i}"]])
             cmd("joint.as_built", type="slider", a=occ["Plate"], b=key,

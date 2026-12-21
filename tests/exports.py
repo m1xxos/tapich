@@ -32,14 +32,25 @@ for mesh in (plain,plainbed.geometry['key-plain'],plainbed.geometry['key2']):
     assert mesh.area_faces[mesh.triangles[:,:,2].max(axis=1)<.001].sum()>180
     assert abs(mesh.volume-plain.volume)<.01
 
+for suffix,width in (('',13.90),('-13.85',13.85),('-14.00',14.00)):
+    plate=tm.load_mesh(f'models/stl/plate{suffix}.stl')
+    for center in (-10.2,10.2):
+        for axis in (0,1):
+            for side in (-1,1):
+                pos=(center if axis==0 else 0)+side*width/2
+                walls=abs(plate.triangles[:,:,axis]-pos).max(axis=1)<.001
+                walls &= abs(plate.triangles_center[:,0]-center)<7.1
+                assert plate.area_faces[walls].sum()>19,(suffix,center,axis,pos)
 sample=tm.load_mesh('models/stl/mx-test.stl')
 assert abs(sample.extents-[55,18,1.5]).max()<.01
-for shift,width in zip((-18,0,18),(14.05,14.20,14.35)):
+for shift,width in zip((-18,0,18),(13.85,13.90,14.00)):
     # The long vertical faces of each aperture straddle its nominal centre.
     for side in (-1,1):
         x=shift+side*width/2
         assert sample.area_faces[abs(sample.triangles[:,:,0]-x).max(axis=1)<.001].sum()>19
 for scene in (model,plainmodel):
+    keys=sorted((scene.geometry[k].bounds[:,0] for k in ('Key0','Key1')),key=lambda b:b[0])
+    assert abs(keys[1][0]-keys[0][1]-1.6)<.01,keys
     assert 'Deck' not in scene.geometry and len(scene.geometry)==20
     assert {'PadPlus','PadMinus','WirePlus','WireMinus','WireCell'} <= set(scene.geometry)
     assert abs(scene.extents*1000-[57,37.3,33.2]).max()<.01

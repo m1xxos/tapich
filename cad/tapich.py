@@ -23,7 +23,7 @@ def rib_y(x,width,points):
 # Split below the switch plate. A straight pull loads the four rigid shoulders.
 # Press the back button and translate the upper half toward USB before lifting.
 SEAM,TOP,TRAVEL=16.5,21.8,4.6
-PITCH,HOLE,GAUGE=19.5,14.05,1.5
+PITCH,HOLE,GAUGE=20.4,13.90,1.5
 CENTERS=(-PITCH/2,PITCH/2)
 LIFT=TOP-19.5
 LUGS=(-13.1,11.8)
@@ -54,14 +54,16 @@ base=base.cut(box(0,16.3,10.25,10,1.9,4.8).edges('|Y').fillet(2.1))
 # The switch flanges seat on the outside. Their own clips catch the underside.
 panel=box(0,0,SEAM,L,W,TOP-SEAM,R).edges('>Z').fillet(2.4)
 panel=panel.cut(box(0,0,14,L-3.4,W-3.4,TOP-GAUGE-14,R-1.7))
-for x in CENTERS:
-    panel=panel.cut(box(x,0,19,HOLE,HOLE,4,.22))
+def apertures(blank,width):
+    for x in CENTERS:
+        blank=blank.cut(box(x,0,19,width,width,4,.22))
+    return blank
 # Fine recessed outline surrounding both caps, clear of the bearing surfaces.
 panel=panel.cut(box(0,0,TOP-.4,43.6,24.2,1,5.5).cut(box(0,0,TOP-.6,41.8,22.4,2,4.6)))
 for side in (-1,1):
     for x in LUGS:
-        panel=panel.union(rib_y(x,3.65,[(side*y,z) for y,z in
-            [(12.62,20.55),(14.1,20.55),(14.1,14.25),(14.95,14.25),
+        panel=panel.union(rib_y(x,3.95,[(side*y,z) for y,z in
+            [(12.62,20.55),(14.31,20.55),(14.31,14.38),(14.95,14.38),
              (14.95,12.58),(14.1,11.85),(12.62,11.85)]]))
 # Broad, rounded stops above the cell leave room for the pack and keep it
 # below solder tails. The PCB toe on the far edge limits tilt at the rear.
@@ -78,8 +80,10 @@ def locking_tab(deflection):
         t=max(0,min(1,(20.3-z)/6.92))
         return 12.72-deflection*t*t*(3-t)/2
     path=[(y(z),z) for z in [20.6,19,18,17,16,14,13.38,11.65]]
-    return rib_y(0,5.95,path+[(14.01-deflection,11.65),(15.04-deflection,12.67),(15.04-deflection,13.38)]+
+    return rib_y(0,6.18,path+[(14.01-deflection,11.65),(15.04-deflection,12.67),(15.04-deflection,13.38)]+
                  [(y(z)+1,z) for z in (13.38,14,16,17,18,19,20.6)])
+blank=panel
+panel=apertures(blank,HOLE)
 lid=panel.union(locking_tab(0))
 # Recess the solder area and fan out toward the slider edge. The open
 # trough includes 2 mm of PCB travel during USB insertion. Floor >= 1.4.
@@ -271,6 +275,15 @@ def export_variant(plain):
 def check_mount(parts):
     pressed=panel.union(locking_tab(1.05))
     assert base.intersect(lid.translate((1,0,0))).val().Volume()>.3
+    # Bound rigid play around the locked position in both horizontal
+    # directions and upwards. Keep running clearance for actual assembly.
+    for axis,limit in enumerate((.10,.09,.09)):
+        for sign in ((1,) if axis==2 else (-1,1)):
+            for offset in (-.02,.02):
+                d=[0.,0.,0.]
+                d[axis]=sign*(limit+offset)
+                v=base.intersect(lid.translate(tuple(d))).val().Volume()
+                assert (v<1e-5)==(offset<0),(d,v)
     # Each lug must catch when pulled upward, even with the lock depressed.
     for x in LUGS:
         for side in (-1,1):
@@ -306,9 +319,14 @@ def check_mount(parts):
         assert parts['MX'+i].translate((0,0,-3)).intersect(parts['LiPo']).val().Volume()<1e-5
 
 def test_print():
+    for width in (13.85,14.00):
+        alt=apertures(blank,width).union(locking_tab(0))
+        obj=mesh(alt.rotate((0,0,0),(1,0,0),180))
+        obj.apply_translation([0,0,-obj.bounds[0,2]])
+        obj.export(OUT/'stl'/f'plate-{width:.2f}.stl')
     strip=box(0,0,0,55,18,GAUGE,1.6)
     for i,x in enumerate((-18,0,18)):
-        w=HOLE+.15*i
+        w=(13.85,13.90,14.00)[i]
         strip=strip.cut(box(x,0,-1,w,w,4,.22))
     strip=strip.cut(post(-26.8,0,-1,2.1,4))
     mesh(strip).export(OUT/'stl/mx-test.stl')
