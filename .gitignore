@@ -6,3 +6,6 @@ __pycache__/
 viewer/bundle.js*
 firmware/*/build/
 out/
+
+models/solidcraft/*.bak
+models/solidcraft/.~*.lock

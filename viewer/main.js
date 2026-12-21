@@ -35,7 +35,7 @@ scene.add(floor);
 const query=new URLSearchParams(location.search);
 let mode=query.has("open")?5:query.has("power")?4:0,model,parts=[],paint=0;
 const colors=[
- ['Листва',0x327454,0x93d355],
+ ['Листва',0x22483f,0xd8eeba],
  ['Мандарин',0xe85918,0xff963a],['Молоко',0xe4ded3,0xfffaf2],
  ['Мята',0x60b5ac,0x9be2bc],['Лаванда',0x9489d5,0xcac0f6],['Графит',0x27282b,0x46474c]
 ];
@@ -47,7 +47,7 @@ function color(i){
  paint=i;
  [...$('.paints').children].forEach((el,j)=>el.setAttribute('aria-pressed',j===i));
  for(const m of parts){
-  if(/^(Key|Plate|Shell)/.test(m.name)) m.material.color.setHex(colors[i][m.name.startsWith('Key')?2:1]);
+  if(/^(Key|Plate|Shell)/.test(m.name)) m.material.color.setHex(i===0&&m.name==='Plate'?0x639980:colors[i][m.name.startsWith('Key')?2:1]);
  }
  draw();
 }
@@ -61,7 +61,7 @@ colors.forEach(([label,base],i)=>{
 function frame(){
  const w=canvas.parentElement.clientWidth,h=canvas.parentElement.clientHeight;
  const mobile=w<=760, ratio=w/h;
- const height=mode===2?Math.max(mobile?260:202,96/ratio):mode===4?Math.max(66,(mobile?72:94)/ratio):mode===3?Math.max(74,85/ratio):Math.max(mobile?115:94,(mobile?79:114)/ratio);
+ const height=mode===2?Math.max(mobile?238:185,96/ratio):mode===4?Math.max(66,(mobile?72:94)/ratio):mode===3?Math.max(74,85/ratio):Math.max(mobile?115:94,(mobile?79:114)/ratio);
  const shift=mobile||renderMode?0:height*ratio*.06;
  Object.assign(camera,{left:-height*ratio/2-shift,right:height*ratio/2-shift,top:height*.5,bottom:-height*.5});
  camera.updateProjectionMatrix();
@@ -69,7 +69,7 @@ function frame(){
  draw();
 }
 function reset(){
- controls.target.set(0,mode===2?65:mode===1?10:mode===3?22:mode===5?25:19,0);
+ controls.target.set(0,mode===2?58:mode===1?10:mode===3?22:mode===5?25:19,0);
  camera.position.set(-69,mode===2?154:mode===1?275:290,196).add(controls.target);
  if(mode===5) camera.position.set(182,116,-238).add(controls.target);
  if(mode===1) camera.position.set(-54,365,87).add(controls.target);
@@ -86,18 +86,16 @@ function setMode(i,refit=true){
  history.replaceState(null,'',url);
  [...$('.modes').children].forEach((el,j)=>el.setAttribute('aria-pressed',i===j));
  for(const m of parts){
-  const upper=m.name.includes('Key')||/^(Plate|MX|Stem|Keeper)/.test(m.name);
+  const upper=m.name.includes('Key')||/^(Plate|MX|Stem)/.test(m.name);
   m.visible=i===4?/^(Shell|Pad|Wire|LiPo|Slider)/.test(m.name):i===3?upper:i!==1||!(upper||m.name==="Deck");
-  const delta=m.name.includes('Key')?98:/^(MX|Stem)/.test(m.name)?62:({Plate:80,Keeper:49,Deck:35,Slider:19,Shell:0}[m.name]??19);
+  const delta=m.name.includes('Key')?88:/^(MX|Stem)/.test(m.name)?71:({Plate:52,Deck:31,Slider:40,Shell:0}[m.name]??19);
   m.position.copy(m.userData.rest);
   m.quaternion.copy(m.userData.orientation);
   if(i===2) m.position.y+=delta/1000;
   if(i===5 && upper){
-   // CAD hinge line (y=-16, z=13.7) in the glTF frame, in metres.
-   const pivot=new T.Vector3(0,.0137,.016);
-   const tilt=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),24*Math.PI/180);
-   m.position.sub(pivot).applyQuaternion(tilt).add(pivot);
-   m.quaternion.premultiply(tilt);
+   // Released position after the slide toward the USB end.
+   m.position.x+=.0046;
+   m.position.y+=.012;
   }
  }
  if(refit) reset(); else draw();
