@@ -32,9 +32,14 @@ for mesh in (plain,plainbed.geometry['key-plain'],plainbed.geometry['key2']):
     assert mesh.area_faces[mesh.triangles[:,:,2].max(axis=1)<.001].sum()>180
     assert abs(mesh.volume-plain.volume)<.01
 
-for suffix,width in (('',13.90),('-13.85',13.85),('-14.00',14.00)):
+for suffix,width in (('',13.80),('-13.85',13.85),('-14.00',14.00)):
     plate=tm.load_mesh(f'models/stl/plate{suffix}.stl')
     for center in (-10.2,10.2):
+        # Straight square MX socket with a 1.50 mm lip on all four corners.
+        for dx in (-width/2,width/2):
+            for dy in (-width/2,width/2):
+                for z in (0,1.5):
+                    assert abs(plate.vertices-[center+dx,dy,z]).max(axis=1).min()<.001
         for axis in (0,1):
             for side in (-1,1):
                 pos=(center if axis==0 else 0)+side*width/2
@@ -43,7 +48,7 @@ for suffix,width in (('',13.90),('-13.85',13.85),('-14.00',14.00)):
                 assert plate.area_faces[walls].sum()>19,(suffix,center,axis,pos)
 sample=tm.load_mesh('models/stl/mx-test.stl')
 assert abs(sample.extents-[55,18,1.5]).max()<.01
-for shift,width in zip((-18,0,18),(13.85,13.90,14.00)):
+for shift,width in zip((-18,0,18),(13.80,13.85,14.00)):
     # The long vertical faces of each aperture straddle its nominal centre.
     for side in (-1,1):
         x=shift+side*width/2
