@@ -35,11 +35,11 @@ base=base.cut(box(0,0,1.8,L-3.2,W-3.2,25,R-1.6).edges('<Z').fillet(1))
 # Flare only the plug side. The PCB rests on rails and backs against two nibs.
 base=base.cut(box(28,0,4.68,6,9.62,3.94).edges('|X').fillet(1.38))
 base=base.cut(box(29,0,3.25,1.8,13.2,6.8).edges('|X').fillet(2.4))
-base=base.cut(box(0,-15,11.65,6,5,6).edges('|Y').fillet(.6))
-# Open-top saddle for the SS12D00. The lid limits upward travel.
+# Closed slot, 1.90 mm of uninterrupted material above the lever.
+base=base.cut(box(0,-15,11.70,4.8,5,2.9).edges('|Y').fillet(.25))
+# Drop behind the front wall, then feed the SS12D00 lever outwards.
 for side in (-1,1):
-    base=base.union(box(side*5.25,-12.1,11.25,1.35,5.1,4.14,.25))
-    base=base.union(box(side*4.25,-10,11.25,2.4,1.05,4.14,.2))
+    base=base.union(box(side*5.25,-12.775,11.25,1.35,3.75,4.14,.25))
     for x in LUGS:
         # Entry and blind undercut share a continuous 0.8 mm outer skin.
         base=base.cut(box(x+TRAVEL,side*14.15,11.55,4.35,2.1,6,.22))
@@ -70,7 +70,9 @@ for side in (-1,1):
 for x,y,l,w in ((-13,9.42,16,2.35),(-20.45,-8.8,3.9,3.1),(0,0,2.65,7)):
     panel=panel.union(box(x,y,8.85,l,w,11.65,.8).edges('<Z').fillet(.55))
 panel=panel.union(box(7.7,8.92,5.42,3.8,1.98,15.1,.38))
-panel=panel.union(box(-2.3,-12.5,15.68,13.8,2.85,4.85,.35))
+# Retain the switch from above and behind. Clear both solder leads on slide.
+panel=panel.union(box(-2.3,-12.5,15.48,13.8,2.85,5.05,.35))
+panel=panel.union(box(0,-9.85,13.55,8.4,1.30,6.98,.22))
 # Integral travel stop behind the press tab.
 panel=panel.union(box(0,10.45,11.23,4.6,1.96,9.3,.32))
 # The latch is separate from the load-bearing ears. Give its root clearance
@@ -184,6 +186,9 @@ def mesh(part):
     m.update_faces(m.nondegenerate_faces())
     assert m.is_volume, (m.is_watertight,m.volume)
     return m
+def switch(x):
+    return box(0,-12.55,11.1,8.6,3.6,4.2,.25).union(box(x,-15.7,12.2,1.8,3,2,.25))
+
 def export_variant(plain):
     suffix='-plain' if plain else ''
     cap=key(plain=plain)
@@ -214,7 +219,7 @@ def export_variant(plain):
         add(button,box(25.3948,y,5,1.6,2.6,.53,.2),'#b2babb')
     add('RF',box(13,0,5.0,11.4,12,1.8,.7),'#b2babb')
     add('USB',box(24.4,0,5.0,7.6,9,3.25).edges('|X').fillet(1.35).cut(box(26,0,5.34,7,8.35,2.55).edges('|X').fillet(1.1)),'#d7dcdf')
-    add('Slider',box(0,-12.55,11.1,8.6,3.6,4.2,.25).union(box(1,-15.7,12.2,1.8,3,2,.25)),'#373944')
+    add('Slider',switch(1),'#373944')
     for side,x in enumerate(CENTERS):
         tag=str(side)
         mx=box(x,0,14.5,13.8,13.8,5,.7).union(box(x,0,19.5,15.6,15.6,1.3,.8))
@@ -312,13 +317,30 @@ def check_mount(parts):
             edge=16+20.955/2
             body=parts[name].rotate((edge,0,3.4),(edge,1,3.4),angle).translate((dx,0,.1 if dx else 0))
             assert body.intersect(base).val().Volume()<1e-5,(dx,angle,name)
-    assert parts['Slider'].translate((0,0,3.5)).intersect(base).val().Volume()<1e-5
+    # Full lever sweep in one envelope, including the limits of saddle play.
+    sweep=box(0,-15.7,12.2,3.8,3,2,.25)
+    for dx in (-.275,.275):
+        for dz in (-.14,.18):
+            assert sweep.translate((dx,0,dz)).intersect(base).val().Volume()<1e-5
+    for end in (-1,1):
+        slider=switch(end)
+        assert slider.intersect(lid).val().Volume()<1e-5
+        assert slider.translate((0,.6,0)).intersect(lid).val().Volume()>.1
+        assert slider.translate((0,0,1)).intersect(base).val().Volume()>.1
+        for dy,dz in [(3.2,6),(3.2,3),(3.2,0),(2,0),(1,0),(0,0)]:
+            inserted=slider.translate((0,dy,dz))
+            for fixed in ('Shell','XIAO','LiPo'):
+                assert inserted.intersect(parts[fixed]).val().Volume()<1e-5,(end,dy,dz,fixed)
     for dz in (1,5,10):
         assert parts['LiPo'].translate((0,0,dz)).intersect(base).val().Volume()<1e-5
     for i in ('0','1'):
         assert parts['MX'+i].translate((0,0,-3)).intersect(parts['LiPo']).val().Volume()<1e-5
 
 def test_print():
+    # Same upright wall and shelf, with a flat foot for a short bridge test.
+    sample=base.intersect(box(0,-12.8,9,12.4,8,8)).union(box(0,-12.5,9,12.4,7,1))
+    assert sample.intersect(switch(1)).val().Volume()<1e-5
+    mesh(sample.translate((0,12.5,-9))).export(OUT/'stl/switch-test.stl')
     for width in (13.85,14.00):
         alt=apertures(blank,width).union(locking_tab(0))
         obj=mesh(alt.rotate((0,0,0),(1,0,0),180))
