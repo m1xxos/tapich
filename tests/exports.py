@@ -7,9 +7,9 @@ for path in Path('models/stl').glob('*.stl'):
     print(path,mesh.extents)
     assert mesh.is_volume and nx.is_connected(nx.Graph(mesh.edges.tolist()))
 bed=tm.load_scene('models/3mf/tapich.3mf')
-assert len(bed.geometry)==6 and all(m.is_volume for m in bed.geometry.values())
+assert len(bed.geometry)==5 and all(m.is_volume for m in bed.geometry.values())
 model=tm.load_scene('models/glb/tapich.glb')
-assert {'Key0','Key1','Shell','Plate','LiPo','XIAO','Boot','Reset','Deck'} <= set(model.geometry)
+assert {'Key0','Key1','Shell','Plate','LiPo','XIAO','Boot','Reset'} <= set(model.geometry)
 print('Assembly (mm)',model.extents*1000)
 assert abs(tm.load_mesh('models/stl/base.stl').extents[0]-57)<.01
 key=tm.load_mesh('models/stl/key.stl')
@@ -24,7 +24,7 @@ for mesh in (key,bed.geometry['key'],bed.geometry['key2']):
 plain=tm.load_mesh('models/stl/key-plain.stl')
 plainbed=tm.load_scene('models/3mf/tapich-plain.3mf')
 plainmodel=tm.load_scene('models/glb/tapich-plain.glb')
-assert len(plainbed.geometry)==6 and all(m.is_volume for m in plainbed.geometry.values())
+assert len(plainbed.geometry)==5 and all(m.is_volume for m in plainbed.geometry.values())
 assert abs(plainmodel.extents-model.extents).max()<1e-6
 assert abs(key.extents-plain.extents).max()<.001
 assert plain.volume>key.volume
@@ -40,6 +40,7 @@ for shift,width in zip((-18,0,18),(14.05,14.20,14.35)):
         x=shift+side*width/2
         assert sample.area_faces[abs(sample.triangles[:,:,0]-x).max(axis=1)<.001].sum()>19
 for scene in (model,plainmodel):
+    assert 'Deck' not in scene.geometry and len(scene.geometry)==20
     assert {'PadPlus','PadMinus','WirePlus','WireMinus','WireCell'} <= set(scene.geometry)
     assert abs(scene.extents*1000-[57,37.3,33.2]).max()<.01
 lock=tm.load_scene('models/3mf/lock-test.3mf')

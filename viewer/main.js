@@ -87,8 +87,8 @@ function setMode(i,refit=true){
  [...$('.modes').children].forEach((el,j)=>el.setAttribute('aria-pressed',i===j));
  for(const m of parts){
   const upper=m.name.includes('Key')||/^(Plate|MX|Stem)/.test(m.name);
-  m.visible=i===4?/^(Shell|Pad|Wire|LiPo|Slider)/.test(m.name):i===3?upper:i!==1||!(upper||m.name==="Deck");
-  const delta=m.name.includes('Key')?88:/^(MX|Stem)/.test(m.name)?71:({Plate:52,Deck:31,Slider:40,Shell:0}[m.name]??19);
+  m.visible=i===4?/^(Shell|Pad|Wire|LiPo|Slider)/.test(m.name):i===3?upper:i!==1||!upper;
+  const delta=m.name.includes('Key')?88:/^(MX|Stem)/.test(m.name)?71:({Plate:52,Slider:38,Shell:0}[m.name]??19);
   m.position.copy(m.userData.rest);
   m.quaternion.copy(m.userData.orientation);
   if(i===2) m.position.y+=delta/1000;

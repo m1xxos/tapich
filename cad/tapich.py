@@ -27,9 +27,14 @@ PITCH,HOLE,GAUGE=19.5,14.05,1.5
 CENTERS=(-PITCH/2,PITCH/2)
 LIFT=TOP-19.5
 LUGS=(-13.1,11.8)
+# Offset the cell away from the switch saddle for straight drop-in access.
+CELL_Y=1.15
 base=box(0,0,-1.2,L,W,SEAM+1.2,R).edges('<Z').fillet(3.9)
 base=base.cut(box(0,0,1.8,L-3.2,W-3.2,25,R-1.6).edges('<Z').fillet(1))
-base=base.cut(box(28,0,3.0,6,13,6).edges('|X').fillet(1.7))
+# A socket in the 1.6 mm end wall captures the 9 x 3.25 mm metal shell.
+# Flare only the plug side. The PCB rests on rails and backs against two nibs.
+base=base.cut(box(28,0,4.68,6,9.62,3.94).edges('|X').fillet(1.38))
+base=base.cut(box(29,0,3.25,1.8,13.2,6.8).edges('|X').fillet(2.4))
 base=base.cut(box(0,-15,11.65,6,5,6).edges('|Y').fillet(.6))
 # Open-top saddle for the SS12D00. The lid limits upward travel.
 for side in (-1,1):
@@ -39,9 +44,11 @@ for side in (-1,1):
         # Entry and blind undercut share a continuous 0.8 mm outer skin.
         base=base.cut(box(x+TRAVEL,side*14.15,11.55,4.35,2.1,6,.22))
         base=base.cut(box(x+TRAVEL/2,side*14.15,11.55,TRAVEL+4.35,2.1,2.92,.22))
-    for x in (-20,-7,8,18):
-        sx=-14 if side==-1 and x==-7 else x
-        base=base.union(box(sx,side*11.72,1.7,3.5,2.2,7.7,.45))
+    # Integral side and end stops. No centre insert, no fasteners.
+    for x in (-20,-14 if side==-1 else -6):
+        base=base.union(box(x,CELL_Y+side*11.52,1.7,3.8,1.84,4.8,.56))
+    base=base.union(box(4.28,side*4.6,1.7,1.77,3.2,2.7,.3).edges('>Z').fillet(.32))
+    base=base.union(box(23.55,side*5.96,1.7,4.4,1.42,1.7,.3))
     base=base.union(box(13,side*6.15,1.7,15,1.45,1.7))
     if side==1:
         base=base.union(box(11,9.85,1.7,12,1.4,3.2,.35))
@@ -60,11 +67,13 @@ for side in (-1,1):
         panel=panel.union(rib_y(x,3.65,[(side*y,z) for y,z in
             [(12.62,20.55),(14.1,20.55),(14.1,14.25),(14.95,14.25),
              (14.95,12.58),(14.1,11.85),(12.62,11.85)]]))
-# Standoffs act on the separator, outside the two MX bodies.
-for x,y in [(-20.2,10.1),(-20.2,-10.1),(8,10.4),(17.9,0)]:
-    panel=panel.union(box(x,y,11.23,1.85,1.9,9.3,.35))
+# Broad, rounded stops above the cell leave room for the pack and keep it
+# below solder tails. The PCB toe on the far edge limits tilt at the rear.
+for x,y,l,w in ((-13,9.42,16,2.35),(-20.45,-8.8,3.9,3.1),(0,0,2.65,7)):
+    panel=panel.union(box(x,y,8.85,l,w,11.65,.8).edges('<Z').fillet(.55))
+panel=panel.union(box(7.7,8.92,5.42,3.8,1.98,15.1,.38))
 panel=panel.union(box(-2.3,-12.5,15.68,13.8,2.85,4.85,.35))
-# Integral travel stop behind the press tab, also supporting the separator.
+# Integral travel stop behind the press tab.
 panel=panel.union(box(0,10.45,11.23,4.6,1.96,9.3,.32))
 # The latch is separate from the load-bearing ears. Give its root clearance
 # from the outside wall. A manual press retracts the tooth inside the case.
@@ -83,24 +92,12 @@ base=base.cut(box(7.5,-9.6,1.05,10,2.35,5,.65).edges('<Z').fillet(.35))
 base=base.union(box(20.1,-9.85,1.7,5.5,1.4,3.2,.35))
 # Low divider keeps the two insulated runs apart without crossing the PCB.
 base=base.union(box(11.8,-5.7,.1,1,7.1,1.35,.45))
-# Removable insulating deck. Its feet straddle the module, not the solder joints.
-deck=box(-3.55,0,9.4,45.3,24.6,1.6,2)
-deck=deck.union(box(0,-12.45,9.4,11.8,3.3,1.6,.6))
-for side in (-1,1):
-    for x in (-20,8):
-        deck=deck.union(box(x,side*12.7,9.4,4,2.8,1.6,.45))
-    for x in (9,16):
-        deck=deck.union(box(x,side*7.7,5.35,2.8,1.85,4.25,.3))
-# The cross-wall acts as the PCB rear stop and the cell end stop.
-deck=deck.union(box(3.83,0,2.15,2.4,13.8,7.45,.5))
-# Leads leave at the open edges. Deck tabs limit horizontal motion against the shell.
-deck=deck.union(box(-25.8,0,9.4,1.8,9,1.6,.4))
-deck=deck.union(box(22.5,0,9.4,8.35,5,1.6,.55))
-# Slots open to the edge so a wired switch never has to pass through a hole.
-for x,w in ((13.25,4.0),(-10.65,3.8)):
-    deck=deck.cut(box(x,-12.15,9,w,6.6,3,.95))
-for side in (-1,1):
-    deck=deck.cut(box(4.54*side,-12.1,9,3.55,5.95,3,.32))
+# Short end curbs locate the pouch without covering either bay.
+for x in (-26.05,2.84):
+    base=base.union(box(x,0,1.7,1.25,7,4.45,.45).edges('>Z').fillet(.37))
+# Shelf grows from the wall at 45 degrees and leaves a wire passage below.
+base=base.union(rib_y(0,9.6,[(-14.65,7.6),(-14.65,10.96),(-10.68,10.96),
+                             (-10.68,10),(-13.08,7.6)]))
 # Seeed XIAO ESP32-C6 v1.0 KiCad. USB points along X, Y opposes KiCad Y.
 # TP9 VBAT and TP10 GND, both 2.032 x 1.016 mm.
 px=16+102.87-108.4612
@@ -128,8 +125,8 @@ power={
     'WirePlus':lead([(px+1.25,py,2.35),(13.5,py,2.35),(13.5,-10.25,2.35),
                      (13.5,-10.25,12.55),(13.5,-8.05,12.55),(2,-8.05,12.55),(2,-10.75,12.55)]),
     'WireMinus':lead([(px,ny-.825,2.35),(px,-9.72,2.35),(3.85,-9.72,2.35),
-                      (3.85,-9.72,4.35),(3.85,-8.1,4.35),(1.85,-8.1,4.35)]),
-    'WireCell':lead([(1.85,-7.85,6.85),(3.85,-7.85,6.85),(3.85,-11.55,6.85),
+                      (3.85,-9.72,4.35),(3.85,-7.42,4.35),(1.85,-7.42,4.35)]),
+    'WireCell':lead([(1.85,-7.42,6.85),(3.85,-7.42,6.85),(3.85,-11.55,6.85),
                      (-10.65,-11.55,6.85),(-10.65,-11.55,12.6),(-10.65,-8,12.6),
                      (0,-8,12.6),(0,-10.75,12.6)])
 }
@@ -193,8 +190,7 @@ def export_variant(plain):
         solids[name]=part
     add('Shell',base,'#22483f')
     add('Plate',lid,'#639980')
-    add('LiPo',box(-11.65,0,2.25,*BAT,1.6).edges('not |Z').fillet(.7),'#bdc6ca')
-    add('Deck',deck,'#83adc1')
+    add('LiPo',box(-11.65,CELL_Y,2.25,*BAT,1.6).edges('not |Z').fillet(.7),'#bdc6ca')
     pcb=box(16,0,3.4,20.955,17.78,1.6,1.905)
     # Pin row and button positions from the Seeed v1.0 PCB, with simplified
     # plated holes. Keep the component envelopes separate in the assembly.
@@ -238,8 +234,8 @@ def export_variant(plain):
         assert down.intersect(solids['MX'+i]).val().Volume()<1e-5
     if not plain:
         check_mount(solids)
-    for name,part,x,y in [('base',base,0,0),('plate',lid,0,38),('deck',deck,0,74),('key',cap,-12,123),('key2',cap,12,123),('fit',coupon,0,101)]:
-        if name in ('plate','fit','deck') or (plain and name.startswith('key')): part=part.rotate((0,0,0),(1,0,0),180)
+    for name,part,x,y in [('base',base,0,0),('plate',lid,0,38),('key',cap,-12,79),('key2',cap,12,79),('fit',coupon,0,100)]:
+        if name in ('plate','fit') or (plain and name.startswith('key')): part=part.rotate((0,0,0),(1,0,0),180)
         m=mesh(part)
         m.apply_translation([0,0,-m.bounds[0,2]])
         if name=='key' or (not plain and name!='key2'):
@@ -266,7 +262,7 @@ def check_mount(parts):
     assert panel.intersect(locking_tab(1.05).intersect(box(0,12,11,8,7,5))).val().Volume()<1e-5
     for dx,dz in [(x,0) for x in np.linspace(0,TRAVEL,6)]+[(TRAVEL,z) for z in (1,3,6)]:
         moving=pressed.translate((float(dx),0,dz))
-        for name in ('Shell','Deck','Slider','WirePlus','WireCell'):
+        for name in ('Shell','XIAO','RF','LiPo','Slider','WirePlus','WireCell'):
             v=moving.intersect(parts[name]).val().Volume()
             assert v<1e-5,(dx,dz,name,v)
     for i,x in enumerate(CENTERS):
@@ -277,15 +273,20 @@ def check_mount(parts):
     for y in (py,ny):
         envelope=box(px-1,y,.21,4.5,1.65,3.19)
         assert base.intersect(envelope).val().Volume()<1e-5
-    # Open side slots admit leads with slack when lowering the deck.
-    for x in (-10.65,13.5):
-        assert deck.intersect(box(x,-12,9,2,4.7,3)).val().Volume()<1e-5
-    for part in ('XIAO','RF','USB','PadPlus','PadMinus'):
-        assert parts[part].translate((-2,0,0)).intersect(base).val().Volume()<1e-5
+    # Insert the connector first with the antenna end raised ~2 mm. Then
+    # lower the board behind the stops. The enclosure must catch an axial pull.
+    assert parts['USB'].translate((0,0,.7)).intersect(base).val().Volume()>.1
+    assert parts['XIAO'].translate((-.8,0,0)).intersect(base).val().Volume()>.1
+    for dx,angle in [(-2,6),(-1.5,6),(-1,6),(-.5,6),(0,6),(0,4),(0,2)]:
+        for name in ('XIAO','USB','Boot','Reset','PadPlus','PadMinus'):
+            edge=16+20.955/2
+            body=parts[name].rotate((edge,0,3.4),(edge,1,3.4),angle).translate((dx,0,.1 if dx else 0))
+            assert body.intersect(base).val().Volume()<1e-5,(dx,angle,name)
     assert parts['Slider'].translate((0,0,3.5)).intersect(base).val().Volume()<1e-5
-    for part in ('Shell','XIAO','RF','USB','LiPo'):
-        for dz in (1,4,8):
-            assert deck.translate((0,0,dz)).intersect(parts[part]).val().Volume()<1e-5
+    for dz in (1,5,10):
+        assert parts['LiPo'].translate((0,0,dz)).intersect(base).val().Volume()<1e-5
+    for i in ('0','1'):
+        assert parts['MX'+i].translate((0,0,-3)).intersect(parts['LiPo']).val().Volume()<1e-5
 
 def test_print():
     strip=box(0,0,0,55,18,GAUGE,1.6)
@@ -296,7 +297,7 @@ def test_print():
     mesh(strip).export(OUT/'stl/mx-test.stl')
     # A short, full-scale section with one load-bearing lug and the real
     # latch. The extra foot keeps the thin wall stable on the print bed.
-    crop=box(-5,13,9.55,24,9,14)
+    crop=box(-5,14.2,9.55,24,6.94,14)
     foot=box(-5,12,9.55,24,7,1.42,.65)
     stripe=base.intersect(crop).union(foot)
     top=lid.intersect(crop)

@@ -11,6 +11,7 @@ STUDY = "Page turns"
 
 
 def build(name):
+    target = name.replace("tapich","tapich-duo")
     with subprocess.Popen([CLI, "mcp", "--headless", "--allow-path", str(ROOT)],
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as server:
         serial = 0
@@ -54,7 +55,7 @@ def build(name):
         cmd("doc.open", path=str(ROOT / f"models/step/{name}.step"))
         listing = cmd("component.list", compact=True, bodies=True)
         occ = {i["name"]: i["occurrences"][0]["id"] for i in listing["components"] if i["bodies"]}
-        assert len(occ) == 21
+        assert len(occ) == 20
         cmd("component.unlock", component=listing["active"])
         cmd("occurrence.ground", occurrence=occ["Shell"], grounded=True)
         stationary = [v for k,v in occ.items() if not k.startswith(("Key","Stem"))]
@@ -80,10 +81,10 @@ def build(name):
             for i in (0,1):
                 assert xyz[f"Key{i}"] == xyz[f"Stem{i}"] == [0,0,-4 if step==4+8*i else 0]
             strokes[step] = [xyz[k][2] for k in ("Key0","Key1")]
-        cmd("file.save_as", path=str(out/f"{name}.scasm"))
+        cmd("file.save_as", path=str(out/f"{target}.scasm"))
         report = dict(solidcraft=info["serverInfo"]["version"], components=list(occ),
                       static_interferences=fit["count"], motion=motion, key_z_mm=strokes)
-        (out/f"{name}-checks.json").write_text(json.dumps(report,indent=2)+"\n")
+        (out/f"{target}-checks.json").write_text(json.dumps(report,indent=2)+"\n")
         print(name, motion)
 
 
