@@ -11,7 +11,7 @@ STUDY = "Page turns"
 
 
 def build(name):
-    target = name.replace("tapich","tapich-slot")
+    target = name.replace("tapich","tapich-catch")
     with subprocess.Popen([CLI, "mcp", "--headless", "--allow-path", str(ROOT)],
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as server:
         serial = 0

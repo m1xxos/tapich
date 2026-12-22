@@ -74,16 +74,18 @@ panel=panel.union(box(7.7,8.92,5.42,3.8,1.98,15.1,.38))
 panel=panel.union(box(-2.3,-12.5,15.48,13.8,2.85,5.05,.35))
 panel=panel.union(box(0,-9.85,13.55,8.4,1.30,6.98,.22))
 # Integral travel stop behind the press tab.
-panel=panel.union(box(0,10.45,11.23,4.6,1.96,9.3,.32))
-# The latch is separate from the load-bearing ears. Give its root clearance
-# from the outside wall. A manual press retracts the tooth inside the case.
+panel=panel.union(box(0,10.02,11.23,4.6,1.8,9.3,.32))
+# Face-down printing builds the tooth from the top of the window down.
+# Ramp in Z only. The two sides normal to the slide remain square.
+TOOTH, PRESS = 16.00, 1.98
 def locking_tab(deflection):
     def y(z):
-        t=max(0,min(1,(20.3-z)/6.92))
-        return 12.72-deflection*t*t*(3-t)/2
-    path=[(y(z),z) for z in [20.6,19,18,17,16,14,13.38,11.65]]
-    return rib_y(0,6.08,path+[(14.01-deflection,11.65),(15.04-deflection,12.67),(15.04-deflection,13.38)]+
-                 [(y(z)+1,z) for z in (13.38,14,16,17,18,19,20.6)])
+        t=max(0,min(1,(20.3-z)/8.04))
+        return 13.02-deflection*t*t*(3-t)/2
+    path=[(y(z),z) for z in [20.6,19,18,17,16,15,14,13.4,12.26,11.8]]
+    return rib_y(0,6.08,path+[(TOOTH-deflection,11.8),(TOOTH-deflection,12.26),
+                 (y(13.4)+1.2,13.4),(y(14.5)+1.2,14.5)]+
+                 [(y(z)+.85,z) for z in (16,17,18,19,20.6)])
 blank=panel
 panel=apertures(blank,HOLE)
 lid=panel.union(locking_tab(0))
@@ -102,6 +104,11 @@ base=base.union(cradle)
 # Shelf grows from the wall at 45 degrees and leaves a wire passage below.
 base=base.union(rib_y(0,9.6,[(-14.65,7.6),(-14.65,10.96),(-10.68,10.96),
                              (-10.68,10),(-13.08,7.6)]))
+# Two low lips hold the seated switch until the lid is on. The 45-degree
+# underside continues the existing shelf with no new bridge or printed part.
+for x in (-3.55,3.55):
+    base=base.union(rib_y(x,1.35,[(-12.2,9.05),(-12.2,10.96),(-10.49,10.96),
+        (-10.49,11.32),(-9.85,11.32),(-9.6,11.07),(-9.6,10.40),(-10.95,9.05)]))
 # Seeed XIAO ESP32-C6 v1.0 KiCad. USB points along X, Y opposes KiCad Y.
 # TP9 VBAT and TP10 GND, both 2.032 x 1.016 mm.
 px=16+102.87-108.4612
@@ -278,23 +285,28 @@ def export_variant(plain):
     print('Overall mm',scene.extents*1000)
 
 def check_mount(parts):
-    pressed=panel.union(locking_tab(1.05))
+    pressed=panel.union(locking_tab(PRESS))
     assert base.intersect(lid.translate((1,0,0))).val().Volume()>.3
     # Bound rigid play around the locked position in both horizontal
     # directions and upwards. Keep running clearance for actual assembly.
-    for axis,limit in enumerate((.15,.16,.17)):
+    for axis,limit in enumerate((.18,.16,.17)):
         for sign in ((1,) if axis==2 else (-1,1)):
             for offset in (-.02,.02):
                 d=[0.,0.,0.]
                 d[axis]=sign*(limit+offset)
                 v=base.intersect(lid.translate(tuple(d))).val().Volume()
                 assert (v<1e-5)==(offset<0),(d,v)
+    # Even partly depressed and shifted inward by all the lateral play,
+    # the tooth still blocks the opening stroke.
+    for d in (0,.5,1.0):
+        tooth=locking_tab(d).translate((.8,-.16,0))
+        assert base.intersect(tooth).val().Volume()>.05
     # Each lug must catch when pulled upward, even with the lock depressed.
     for x in LUGS:
         for side in (-1,1):
             lug=box(x,side*14.5,12,4,2,4)
             assert base.intersect(pressed.translate((0,0,1))).intersect(lug).val().Volume()>.5
-    assert panel.intersect(locking_tab(1.05).intersect(box(0,12,11,8,7,5))).val().Volume()<1e-5
+    assert panel.intersect(locking_tab(PRESS).intersect(box(0,12,11,8,7,5))).val().Volume()<1e-5
     for dx,dz in [(x,0) for x in np.linspace(0,TRAVEL,6)]+[(TRAVEL,z) for z in (1,3,6)]:
         moving=pressed.translate((float(dx),0,dz))
         for name in ('Shell','XIAO','RF','LiPo','Slider','WirePlus','WireCell'):
@@ -327,7 +339,8 @@ def check_mount(parts):
         assert slider.intersect(lid).val().Volume()<1e-5
         assert slider.translate((0,.6,0)).intersect(lid).val().Volume()>.1
         assert slider.translate((0,0,1)).intersect(base).val().Volume()>.1
-        for dy,dz in [(3.2,6),(3.2,3),(3.2,0),(2,0),(1,0),(0,0)]:
+        assert slider.translate((0,.6,-.14)).intersect(base).val().Volume()>.03
+        for dy,dz in [(3.2,6),(3.2,3),(3.2,.30),(2,.30),(1,.30),(0,.30),(0,0),(0,-.14)]:
             inserted=slider.translate((0,dy,dz))
             for fixed in ('Shell','XIAO','LiPo'):
                 assert inserted.intersect(parts[fixed]).val().Volume()<1e-5,(end,dy,dz,fixed)
@@ -354,7 +367,7 @@ def test_print():
     mesh(strip).export(OUT/'stl/mx-test.stl')
     # A short, full-scale section with one load-bearing lug and the real
     # latch. The extra foot keeps the thin wall stable on the print bed.
-    crop=box(-5,14.2,9.55,24,6.94,14)
+    crop=box(-5,14.2,9.55,24,6.94,14).union(box(0,10,9.55,7,3,14))
     foot=box(-5,12,9.55,24,7,1.42,.65)
     stripe=base.intersect(crop).union(foot)
     top=lid.intersect(crop)

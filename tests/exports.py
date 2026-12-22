@@ -34,6 +34,10 @@ for mesh in (plain,plainbed.geometry['key-plain'],plainbed.geometry['key2']):
 
 for suffix,width in (('',13.80),('-13.85',13.85),('-14.00',14.00)):
     plate=tm.load_mesh(f'models/stl/plate{suffix}.stl')
+    # Face-down top. Check the flat tip reaches the outside of the wall.
+    for x in (-3.04,3.04):
+        for z in (9.54,10.0):
+            assert abs(plate.vertices-[x,-16,z]).max(axis=1).min()<.001
     for center in (-10.2,10.2):
         # Straight square MX socket with a 1.50 mm lip on all four corners.
         for dx in (-width/2,width/2):
