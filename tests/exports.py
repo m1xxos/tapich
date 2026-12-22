@@ -12,6 +12,19 @@ model=tm.load_scene('models/glb/tapich.glb')
 assert {'Key0','Key1','Shell','Plate','LiPo','XIAO','Boot','Reset'} <= set(model.geometry)
 print('Assembly (mm)',model.extents*1000)
 assert abs(tm.load_mesh('models/stl/base.stl').extents[0]-57)<.01
+# Sample the actual exported contour at the centres of 0.15 mm layers.
+# At 45 degrees the unsupported step is at most one layer height.
+for name in ('base','edge-test'):
+    part=tm.load_mesh(f'models/stl/{name}.stl')
+    last=None
+    for layer in range(24):
+        z=.075+layer*.15
+        section=tm.intersections.mesh_plane(part,[0,0,1],[0,0,z]).reshape(-1,3)
+        extent=section[:,0].min(),section[:,1].max()
+        if last is not None:
+            for delta in (last[0]-extent[0],extent[1]-last[1]):
+                assert -.001<=delta<=.152,(name,z,delta)
+        last=extent
 key=tm.load_mesh('models/stl/key.stl')
 assert abs(key.extents[1]-20.3)<.01
 assert abs(key.extents[2]-8.6)<.01

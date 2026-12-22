@@ -29,7 +29,12 @@ LIFT=TOP-19.5
 LUGS=(-13.1,11.8)
 # Offset the cell away from the switch saddle for straight drop-in access.
 CELL_Y=1.15
-base=box(0,0,-1.2,L,W,SEAM+1.2,R).edges('<Z').fillet(3.9)
+# Start at 45 degrees for the first 0.51 mm, then blend into the wall.
+# A full bottom fillet would start horizontal and strand the outer roads.
+BEVEL=1.65
+base=box(0,0,-1.2,L,W,SEAM+1.2,R).edges('<Z').chamfer(BEVEL)
+join_z=BEVEL-1.2
+base=base.edges(cq.selectors.BoxSelector((-L,-W,join_z-.01),(L,W,join_z+.01))).fillet(3.9)
 base=base.cut(box(0,0,1.8,L-3.2,W-3.2,25,R-1.6).edges('<Z').fillet(1))
 # A socket in the 1.6 mm end wall captures the 9 x 3.25 mm metal shell.
 # Flare only the plug side. The PCB rests on rails and backs against two nibs.
@@ -350,6 +355,9 @@ def check_mount(parts):
         assert parts['MX'+i].translate((0,0,-3)).intersect(parts['LiPo']).val().Volume()<1e-5
 
 def test_print():
+    # A full-scale corner, printed in the same orientation as the shell.
+    corner=base.intersect(box(-22,11,-1.2,17,14,4.2))
+    mesh(corner.translate((20.75,-10,1.2))).export(OUT/'stl/edge-test.stl')
     # Same upright wall and shelf, with a flat foot for a short bridge test.
     sample=base.intersect(box(0,-12.8,9,12.4,8,8)).union(box(0,-12.5,9,12.4,7,1))
     assert sample.intersect(switch(1)).val().Volume()<1e-5
