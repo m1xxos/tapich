@@ -31,9 +31,11 @@
 
 ![Мишки](docs/bear.png)
 
+[Крупный план гравировки](docs/bear-face.png) · [Первая версия мишек из v0.18.0](https://github.com/m1xxos/tapich/releases/download/v0.18.0/caps-bear-1.35.3mf)
+
 ## SolidCraft
 
-[Мишки](models/solidcraft/tapich-edge-bear.scasm) · [Сборка с жабками](models/solidcraft/tapich-edge.scasm) · [Гладкие клавиши](models/solidcraft/tapich-edge-plain.scasm) · [Результаты проверки](models/solidcraft/tapich-edge-checks.json)
+[Мишки](models/solidcraft/tapich-round-bear.scasm) · [Сборка с жабками](models/solidcraft/tapich-edge.scasm) · [Гладкие клавиши](models/solidcraft/tapich-edge-plain.scasm) · [Результаты проверки](models/solidcraft/tapich-edge-checks.json)
 
 В SolidCraft 0.68.0 откройте исследование движения **Page turns**. На шаге 4 нажата кнопка Next, на шаге 12 — Previous. Шаги 0, 8 и 16 показывают отпущенные клавиши. В каждой сборке 20 компонентов. Два ползуна ограничивают ход от 0 до 4 мм. Геометрия импортирована из STEP, компоненты и исследование сохранены внутри файла. Менять размеры можно в [параметрическом исходнике](cad/tapich.py).
 

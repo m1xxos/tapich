@@ -166,16 +166,17 @@ def socket(gap):
 def bear_face(face,floor):
     # Round ears merge into the outline. Keep the centre printable as one island.
     def head(inset):
-        shape=post(0,-.55,floor,12.0-2*inset,1)
+        shape=(cq.Workplane('XY').center(0,-.62)
+               .ellipse(6.52-inset,5.72-inset).extrude(1).translate((0,0,floor)))
         for side in (-1,1):
-            shape=shape.union(post(side*4.32,3.8,floor,4.5-2*inset,1))
+            shape=shape.union(post(side*4.28,3.98,floor,4.68-2*inset,1))
         return shape
     face=face.cut(head(0).cut(head(.9)))
     for side in (-1,1):
-        face=face.cut(post(side*2.7,.45,floor,1.55,1))
+        face=face.cut(post(side*2.85,.30,floor,1.65,1))
     # A softly triangular nose with a two-lobed smile.
-    nose=(cq.Workplane('XY').polyline([(-2.05,-.65),(2.05,-.65),(0,-2.83)])
-          .close().extrude(1).edges('|Z').fillet(.62))
+    nose=(cq.Workplane('XY').polyline([(-1.78,-.66),(1.78,-.66),(0,-2.67)])
+          .close().extrude(1).edges('|Z').fillet(.48))
     mouth=box(0,-2.38,0,.9,1.18,1)
     for x in (-1.12,1.12):
         arc=post(x,-2.46,0,3.18,1).cut(post(x,-2.46,-.1,1.38,1.2))

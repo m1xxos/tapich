@@ -8,7 +8,7 @@ Tapich is a two-button BLE keyboard for page turning in CrossPoint on the Xteink
 
 ## Bear keycaps
 
-[Preview](https://m1xxos.github.io/tapich/?bear=1) · [Default pair](../models/3mf/caps/caps-bear-1.35.3mf) · [One cap](../models/stl/key-bear.stl) · [SolidCraft](../models/solidcraft/tapich-edge-bear.scasm)
+[Preview](https://m1xxos.github.io/tapich/?bear=1) · [Default pair](../models/3mf/caps/caps-bear-1.35.3mf) · [One cap](../models/stl/key-bear.stl) · [SolidCraft](../models/solidcraft/tapich-round-bear.scasm)
 
 ## Plain keycaps
 
