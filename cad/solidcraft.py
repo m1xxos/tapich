@@ -89,7 +89,7 @@ def build(name):
 
 
 if __name__ == "__main__":
-    for variant in sys.argv[1:] or ("tapich","tapich-plain"):
-        if variant not in ("tapich","tapich-plain"):
+    for variant in sys.argv[1:] or ("tapich","tapich-plain","tapich-bear"):
+        if variant not in ("tapich","tapich-plain","tapich-bear"):
             raise ValueError(variant)
         build(variant)

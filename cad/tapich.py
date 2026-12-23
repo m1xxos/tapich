@@ -3,6 +3,7 @@ from pathlib import Path
 import cadquery as cq
 import trimesh as tm
 import numpy as np
+import sys
 
 OUT=Path(__file__).resolve().parents[1]/'models'
 for folder in ('stl','glb','step','3mf'):
@@ -162,7 +163,27 @@ def socket(gap):
         stem=stem.cut(slot.union(entry))
     return stem
 
-def key(gap=DEFAULT_GAP, *, plain=False):
+def bear_face(face,floor):
+    # Round ears merge into the outline. Keep the centre printable as one island.
+    def head(inset):
+        shape=post(0,-.55,floor,12.0-2*inset,1)
+        for side in (-1,1):
+            shape=shape.union(post(side*4.32,3.8,floor,4.5-2*inset,1))
+        return shape
+    face=face.cut(head(0).cut(head(.9)))
+    for side in (-1,1):
+        face=face.cut(post(side*2.7,.45,floor,1.55,1))
+    # A softly triangular nose with a two-lobed smile.
+    nose=(cq.Workplane('XY').polyline([(-2.05,-.65),(2.05,-.65),(0,-2.83)])
+          .close().extrude(1).edges('|Z').fillet(.62))
+    mouth=box(0,-2.38,0,.9,1.18,1)
+    for x in (-1.12,1.12):
+        arc=post(x,-2.46,0,3.18,1).cut(post(x,-2.46,-.1,1.38,1.2))
+        mouth=mouth.union(arc.intersect(box(x,-3.96,0,4,3,1)))
+        mouth=mouth.union(post(x+(1.14 if x>0 else -1.14),-2.46,0,.9,1))
+    return face.cut(nose.union(mouth).translate((0,0,floor)))
+
+def key(gap=DEFAULT_GAP, *, plain=False, bear=False):
     outer=box(0,0,-1.6,18.8,20.3,8.6,4.35).edges('>Z').fillet(2.4).edges('<Z').fillet(.55)
     cavity=box(0,0,-4,16.7,18.2,9.4,2.55).edges('>Z').fillet(1.65)
     face=outer.cut(cavity).union(socket(gap))
@@ -170,6 +191,8 @@ def key(gap=DEFAULT_GAP, *, plain=False):
         return face
     # Four layers of engraving at 0.16 mm, leaving 0.96 mm over the cavity.
     floor=7-.64
+    if bear:
+        return bear_face(face,floor)
     outline=(cq.Workplane('XY').moveTo(-1.35,3.8)
         .threePointArc((0,3.93),(1.35,3.8))
         .threePointArc((4.25,5.25),(5.85,1.95))
@@ -201,9 +224,10 @@ def mesh(part):
 def switch(x):
     return box(0,-12.55,11.1,8.6,3.6,4.2,.25).union(box(x,-15.7,12.2,1.8,3,2,.25))
 
-def export_variant(plain):
-    suffix='-plain' if plain else ''
-    cap=key(plain=plain)
+def export_variant(style):
+    suffix='' if style=='frog' else '-'+style
+    options=dict(plain=style=='plain',bear=style=='bear')
+    cap=key(**options)
     assembly=cq.Assembly(name='Tapich')
     scene=tm.Scene()
     printbed=tm.Scene()
@@ -259,13 +283,13 @@ def export_variant(plain):
         assert solids['Stem'+i].translate((0,0,-4)).intersect(solids['MX'+i]).val().Volume()<1e-5
         assert down.intersect(lid).val().Volume()<1e-5
         assert down.intersect(solids['MX'+i]).val().Volume()<1e-5
-    if not plain:
+    if not suffix:
         check_mount(solids)
     for name,part,x,y in [('base',base,0,0),('plate',lid,0,38),('key',cap,-12,79),('key2',cap,12,79),('fit',coupon,0,100)]:
         if name in ('plate','fit') or name.startswith('key'): part=part.rotate((0,0,0),(1,0,0),180)
         m=mesh(part)
         m.apply_translation([0,0,-m.bounds[0,2]])
-        if name=='key' or (not plain and name!='key2'):
+        if name=='key' or (not suffix and name!='key2'):
             name+=suffix
             m.export(OUT/'stl'/(name+'.stl'))
             cq.exporters.export(part.translate((0,0,-part.val().BoundingBox().zmin)),str(OUT/'step'/(name+'.step')))
@@ -276,7 +300,7 @@ def export_variant(plain):
     folder.mkdir(exist_ok=True)
     for g in GAPS:
         pair=tm.Scene()
-        variant=mesh(key(g,plain=plain).rotate((0,0,0),(1,0,0),180))
+        variant=mesh(key(g,**options).rotate((0,0,0),(1,0,0),180))
         for i,x in enumerate((-11,11)):
             obj=variant.copy()
             obj.apply_translation([x,0,-obj.bounds[0,2]])
@@ -390,6 +414,11 @@ def test_print():
         trial.add_geometry(obj,geom_name=title,node_name=title)
     trial.export(OUT/'3mf/lock-test.3mf')
 
-test_print()
-for plain in (False,True):
-    export_variant(plain)
+if __name__=='__main__':
+    styles=sys.argv[1:] or ['frog','plain','bear']
+    if not set(styles)<={'frog','plain','bear'}:
+        raise SystemExit('Expected frog, plain or bear')
+    if 'frog' in styles:
+        test_print()
+    for style in styles:
+        export_variant(style)

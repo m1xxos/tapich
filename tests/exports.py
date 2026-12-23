@@ -103,12 +103,21 @@ def check_socket(obj, x, y, mouth, gap):
         assert ((near[:,:,0].min(axis=1)>=expected/2-.002) |
                 (near[:,:,0].max(axis=1)<=-expected/2+.002)).all(), depth
 
-for obj in (key,plain):
+bear=tm.load_mesh('models/stl/key-bear.stl')
+assert abs(bear.extents-plain.extents).max()<.001
+bearbed=tm.load_scene('models/3mf/tapich-bear.3mf')
+assert len(bearbed.geometry)==5 and all(m.is_volume for m in bearbed.geometry.values())
+for cap in (bear,bearbed.geometry['key-bear'],bearbed.geometry['key2']):
+    # Outline, eyes and joined nose/smile are four recessed regions.
+    floor=cap.submesh([abs(cap.triangles[:,:,2]-.64).max(axis=1)<.001],append=True,repair=False)
+    assert nx.number_connected_components(nx.Graph(floor.edges.tolist()))==4
+    assert abs(cap.volume-bear.volume)<.01
+for obj in (key,plain,bear):
     check_socket(obj,0,0,7,1.35)
 gauge=tm.load_mesh('models/stl/fit.stl')
 for i,gap in enumerate((1.25,1.35,1.45,1.55)):
     check_socket(gauge,-13.5+9*i,0,6.6,gap)
-    for variant in ('caps','caps-plain'):
+    for variant in ('caps','caps-plain','caps-bear'):
         pair=tm.load_scene(f'models/3mf/caps/{variant}-{gap:.2f}.3mf')
         assert len(pair.geometry)==2
         for obj in pair.dump():

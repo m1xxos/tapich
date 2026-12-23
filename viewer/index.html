@@ -41,11 +41,12 @@ header{top:14px}.caps{position:static;transform:none}.caps button{padding:8px;fo
 .hint{display:none}footer{font-size:11px;bottom:13px}
 }
 body.render main>:not(canvas){display:none}
+@media(max-width:450px){header b{font-size:0!important;gap:0}.caps button{padding:7px 6px}}
 </style>
 <main>
 <canvas aria-label="Трёхмерная модель пульта"></canvas>
 <header><b><svg viewBox="0 0 32 32" fill="#ff6827"><rect x="2" y="6" width="13" height="20" rx="6"/><rect x="17" y="6" width="13" height="20" rx="6"/></svg>Tapich</b>
-<div class="caps" role="group" aria-label="Кейкапы"><button>С жабками</button><button>Гладкие</button></div>
+<div class="caps" role="group" aria-label="Кейкапы"><button>С жабками</button><button>Гладкие</button><button>Мишки</button></div>
 <a href="https://github.com/m1xxos/tapich">GitHub ↗</a></header>
 <section class="desc"><small>01 / ESP32-C6</small><h1>Tapich</h1><p>Пульт для чтения<br>Xteink X4 Pro · CrossPoint</p></section>
 <div class="paints" aria-label="Цвет"></div>

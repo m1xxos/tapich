@@ -107,13 +107,15 @@ window.onresize=frame;
 reset();
 const variants=new Map();
 let requested=0;
-function selectCaps(plain){
+const styles=['frog','plain','bear'];
+function selectCaps(style){
  const id=++requested;
- const path=plain?'tapich-plain.glb':'tapich.glb';
+ const path=style==='frog'?'tapich.glb':`tapich-${style}.glb`;
  const url=new URL(location.href);
- if(plain) url.searchParams.set('plain','1'); else url.searchParams.delete('plain');
+ url.searchParams.delete('plain'); url.searchParams.delete('bear');
+ if(style!=='frog') url.searchParams.set(style,'1');
  history.replaceState(null,'',url);
- [...$('.caps').children].forEach((el,i)=>el.setAttribute('aria-pressed',plain===(i===1)));
+ [...$('.caps').children].forEach((el,i)=>el.setAttribute('aria-pressed',styles[i]===style));
  $('#status').textContent='Загружаю модель…';
  $('#status').hidden=false;
  if(!variants.has(path))variants.set(path,new GLTFLoader().loadAsync(path));
@@ -129,7 +131,7 @@ function selectCaps(plain){
   if(m.userData.rest!==undefined)return;
   m.material=m.material.clone();
   // Approximate ambient occlusion on the recessed floors in local CAD units.
-  if(!plain && m.name.startsWith('Key')){
+  if(style!=='plain' && m.name.startsWith('Key')){
    const pos=m.geometry.attributes.position;
    const shade=new Float32Array(pos.count*3).fill(1);
    m.geometry.computeBoundingBox();
@@ -158,5 +160,5 @@ function selectCaps(plain){
   if(id===requested)$('#status').textContent='Ошибка загрузки '+path;
  });
 }
-[...$('.caps').children].forEach((el,i)=>el.onclick=()=>selectCaps(i===1));
-selectCaps(new URLSearchParams(location.search).has('plain'));
+[...$('.caps').children].forEach((el,i)=>el.onclick=()=>selectCaps(styles[i]));
+selectCaps(query.has('bear')?'bear':query.has('plain')?'plain':'frog');

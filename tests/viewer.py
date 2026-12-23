@@ -31,6 +31,10 @@ with sync_playwright() as pw:
     page.wait_for_selector('#status',state='hidden')
     assert 'plain=1' in page.url
     snap(root/'.build/mobile.png')
+    page.get_by_role('button',name='Мишки').click()
+    page.wait_for_selector('#status',state='hidden')
+    assert 'bear=1' in page.url and 'plain' not in page.url
+    assert page.locator('header a').bounding_box()['x']<340
     page.get_by_role('button',name='Снизу').click()
     page.get_by_role('button',name='Питание').click()
     snap(root/'.build/mobile-power.png')
@@ -43,6 +47,8 @@ with sync_playwright() as pw:
         page.locator('.modes button').nth(i).evaluate('b=>b.click()')
         snap(root/'docs'/f'{name}.png')
     page.locator('.modes button').first.evaluate('b=>b.click()')
+    load('?render&bear=1')
+    snap(root/'docs/bear.png')
     load('?render&plain=1')
     snap(root/'docs/plain.png')
     assert ImageChops.difference(Image.open(root/'.build/plain.png'),Image.open(root/'.build/tapich.png')).getbbox()
