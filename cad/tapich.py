@@ -75,15 +75,15 @@ for side in (-1,1):
 # below solder tails. The PCB toe on the far edge limits tilt at the rear.
 for x,y,l,w in ((-13,9.42,16,2.35),(-20.45,-8.8,3.9,3.1),(0,0,2.65,7)):
     panel=panel.union(box(x,y,8.85,l,w,11.65,.8).edges('<Z').fillet(.55))
-panel=panel.union(box(7.7,8.92,5.42,3.8,1.98,15.1,.38))
+panel=panel.union(box(7.7,8.92,5.18,3.8,1.98,15.34,.38))
 # Retain the switch from above and behind. Clear both solder leads on slide.
 panel=panel.union(box(-2.3,-12.5,15.48,13.8,2.85,5.05,.35))
 panel=panel.union(box(0,-9.85,13.55,8.4,1.30,6.98,.22))
 # Integral travel stop behind the press tab.
-panel=panel.union(box(0,10.02,11.23,4.6,1.8,9.3,.32))
+panel=panel.union(box(0,9.77,11.23,4.6,1.8,9.3,.32))
 # Face-down printing builds the tooth from the top of the window down.
 # Ramp in Z only. The two sides normal to the slide remain square.
-TOOTH, PRESS = 16.00, 1.98
+TOOTH, PRESS = 16.25, 2.23
 def locking_tab(deflection):
     def y(z):
         t=max(0,min(1,(20.3-z)/8.04))
@@ -107,6 +107,9 @@ cradle=cradle.cut(box(-11.605,CELL_Y,1.6,27.64,21.2,3.5,1.95))
 cradle=cradle.cut(box(-2.2,-11.2,1.6,20.4,10,3.5,1))
 cradle=cradle.edges('>Z').fillet(.3)
 base=base.union(cradle)
+# Rear edge stops take the insertion load from the USB cable.
+for y in (-5.6,5.6):
+    base=base.union(box(4.5,y,1.7,1.55,2.4,2.96,.28))
 # Shelf grows from the wall at 45 degrees and leaves a wire passage below.
 base=base.union(rib_y(0,9.6,[(-14.65,7.6),(-14.65,10.96),(-10.68,10.96),
                              (-10.68,10),(-13.08,7.6)]))
@@ -353,7 +356,7 @@ def check_mount(parts):
     # Insert the connector first with the antenna end raised ~2 mm. Then
     # lower the board behind the stops. The enclosure must catch an axial pull.
     assert parts['USB'].translate((0,0,.7)).intersect(base).val().Volume()>.1
-    assert parts['XIAO'].translate((-.8,0,0)).intersect(base).val().Volume()>.1
+    assert parts['XIAO'].translate((-.30,0,0)).intersect(base).val().Volume()>.1
     for dx,angle in [(-2,6),(-1.5,6),(-1,6),(-.5,6),(0,6),(0,4),(0,2)]:
         for name in ('XIAO','USB','Boot','Reset','PadPlus','PadMinus'):
             edge=16+20.955/2

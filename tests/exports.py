@@ -50,7 +50,7 @@ for suffix,width in (('',13.80),('-13.85',13.85),('-14.00',14.00)):
     # Face-down top. Check the flat tip reaches the outside of the wall.
     for x in (-3.04,3.04):
         for z in (9.54,10.0):
-            assert abs(plate.vertices-[x,-16,z]).max(axis=1).min()<.001
+            assert abs(plate.vertices-[x,-16.25,z]).max(axis=1).min()<.001
     for center in (-10.2,10.2):
         # Straight square MX socket with a 1.50 mm lip on all four corners.
         for dx in (-width/2,width/2):
@@ -75,7 +75,7 @@ for scene in (model,plainmodel):
     assert abs(keys[1][0]-keys[0][1]-1.6)<.01,keys
     assert 'Deck' not in scene.geometry and len(scene.geometry)==20
     assert {'PadPlus','PadMinus','WirePlus','WireMinus','WireCell'} <= set(scene.geometry)
-    assert abs(scene.extents*1000-[57,37.3,33.2]).max()<.01
+    assert abs(scene.extents*1000-[57,37.3,33.45]).max()<.01
 lock=tm.load_scene('models/3mf/lock-test.3mf')
 assert set(lock.geometry)=={'Rail','Lock'}
 for layout in (lock,bed,plainbed):

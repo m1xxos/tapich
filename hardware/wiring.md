@@ -16,8 +16,8 @@
    │  │        +  1S    −        │
    │  │       LiPo + PCM         │
    │  │                          │
-   │  └──[ MX next / низ  ]──────┤
-   └─────[ MX prev / USB  ]──────┘
+   │  └──[ MX prev / низ  ]──────┤
+   └─────[ MX next / USB  ]──────┘
 ```
 
 Схема показывает электрические связи. Расположение BAT+ и BAT− на обратной стороне проверьте по маркировке и [документации Seeed](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/). У трёхконтактного выключателя найдите мультиметром общий контакт и один переключаемый вывод. Неиспользуемый контакт изолируйте. В положении OFF батарея отсоединена, USB продолжает питать плату. Для зарядки нужен ON.
@@ -37,4 +37,4 @@
 
 ## Bench checks
 
-Wire each normally open MX switch between its GPIO and GND. D0 is previous, D1 is next. Connect only a protected 1S pack to the underside BAT pads through the switch shown above. Check polarity, charge limits and clearance first. Never solder to a bare cell. The switch must be on for USB charging. With the battery disconnected, test the remote over USB before final assembly.
+Wire each normally open MX switch between its GPIO and GND. D0 is next, D1 is previous. Connect only a protected 1S pack to the underside BAT pads through the switch shown above. Check polarity, charge limits and clearance first. Never solder to a bare cell. The switch must be on for USB charging. With the battery disconnected, test the remote over USB before final assembly.

@@ -11,7 +11,7 @@ STUDY = "Page turns"
 
 
 def build(name):
-    target = "tapich-round-bear" if name=="tapich-bear" else name.replace("tapich","tapich-edge")
+    target = name.replace("tapich","tapich-usb",1)
     with subprocess.Popen([CLI, "mcp", "--headless", "--allow-path", str(ROOT)],
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as server:
         serial = 0

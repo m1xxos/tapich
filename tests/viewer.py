@@ -63,7 +63,7 @@ with sync_playwright() as pw:
     assert 'open=' not in page.url
     load('?power=1')
     assert page.get_by_role('button',name='Питание').get_attribute('aria-pressed')=='true'
-    assert page.locator('#size').text_content()=='57 × 33.2 × 37.3 мм'
+    assert page.locator('#size').text_content() in ('57 × 33.4 × 37.3 мм', '57 × 33.5 × 37.3 мм')
     assert not errors,errors
     chrome.close()
 httpd.shutdown()

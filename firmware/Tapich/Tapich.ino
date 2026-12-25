@@ -76,7 +76,7 @@ void setup() {
   lastInput = millis();
   auto wake = esp_sleep_get_ext1_wakeup_status();
   if (digitalRead(D0) && digitalRead(D1) && (wake == 1 || wake == 2)) {
-    pending = wake == 1 ? Keys::Previous : Keys::Next;
+    pending = wake == 1 ? Keys::Next : Keys::Previous;
     queuedAt = lastInput;
   }
   Serial.println("Tapich BLE ready");
@@ -84,7 +84,7 @@ void setup() {
 
 void loop() {
   uint32_t now = millis();
-  uint8_t raw = (!digitalRead(D0)) | ((!digitalRead(D1)) << 1);
+  uint8_t raw = (!digitalRead(D1)) | ((!digitalRead(D0)) << 1);
   // USB diagnostics remain available even if a monitor opens after boot.
   if (Serial.available() && Serial.read() == '?') {
     Serial.printf("Tapich BLE advertising=%d subscribed=%d keys=%u uptime=%lu ms\n",
